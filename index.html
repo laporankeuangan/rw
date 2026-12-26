@@ -149,7 +149,7 @@
         </div>
       </div>
       <div class="actions">
-        <span id="syncStatus" class="sync-pill">Lokal</span>
+        <span id="syncStatus" class="sync-pill">Menghubungkan...</span>
         <button class="secondary sm" onclick="pullFromCloud(true)">Sync</button>
         <small id="userInfo" style="color:var(--muted);"></small>
         <button class="danger sm" onclick="logout()">Keluar</button>
@@ -464,6 +464,8 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbysQjSM1VUDE3iNUCj0Xp7mUVTsFQXRPL6Xh__Ql6i4WLMrMLfzPWnqmQsP4s4nZaJb/exec';
+
     const DEFAULT_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
         <rect width="100" height="100" rx="20" fill="#1e3a5f"/>
@@ -482,10 +484,10 @@
     };
 
     const KEYS = {
-      users: 'rt_sys_users_v8', profile: 'rt_sys_profile_v8', folders: 'rt_sys_folders_v8',
-      session: 'rt_sys_session_v8', iuran: 'rt_sys_iuran_v8', pamsimas: 'rt_sys_pamsimas_v8',
-      pedagang: 'rt_sys_pedagang_v8', kas: 'rt_sys_kas_v8', syncUrl: 'rt_sys_sync_url_v8',
-      updatedAt: 'rt_sys_updated_at_v8'
+      users: 'rt_sys_users_v9', profile: 'rt_sys_profile_v9', folders: 'rt_sys_folders_v9',
+      session: 'rt_sys_session_v9', iuran: 'rt_sys_iuran_v9', pamsimas: 'rt_sys_pamsimas_v9',
+      pedagang: 'rt_sys_pedagang_v9', kas: 'rt_sys_kas_v9', syncUrl: 'rt_sys_sync_url_v9',
+      updatedAt: 'rt_sys_updated_at_v9'
     };
 
     const EDIT_IDS = { iuran: null, pamsimas: null, pedagang: null, kas: null };
@@ -523,7 +525,7 @@
     function getUsers() { return getJSON(KEYS.users, { bendahara: { pass: 'rt123', role: 'admin', label: 'Bendahara (Admin)' }, ketuart: { pass: 'rt123', role: 'viewer', label: 'Ketua (Lihat Saja)' } }); }
     function getProfile() { return getJSON(KEYS.profile, { nama: 'Sistem Laporan Keuangan RT', alamat: 'Desa Ciledug, Kec. Setu, Kab. Bekasi', logo: DEFAULT_LOGO }); }
     function getFolders() { return { ...DEFAULT_FOLDERS, ...getJSON(KEYS.folders, DEFAULT_FOLDERS) }; }
-    function getSyncUrl() { return (localStorage.getItem(KEYS.syncUrl) || '').trim(); }
+    function getSyncUrl() { return (localStorage.getItem(KEYS.syncUrl) || DEFAULT_SYNC_URL).trim(); }
 
     function buildSnapshot() {
       return {
@@ -740,7 +742,7 @@
 
     document.getElementById('setProfileForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      localStorage.setItem(KEYS.syncUrl, document.getElementById('setSyncUrl').value.trim());
+      localStorage.setItem(KEYS.syncUrl, (document.getElementById('setSyncUrl').value || DEFAULT_SYNC_URL).trim());
       const cur = getProfile();
       cur.nama = document.getElementById('setNama').value.trim();
       cur.alamat = document.getElementById('setAlamat').value.trim();
