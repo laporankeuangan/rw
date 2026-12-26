@@ -120,8 +120,8 @@
   <!-- LOGIN -->
   <section id="loginView" class="login-wrap">
     <div class="login-card">
-      <img id="loginLogo" class="logo-img" alt="Logo RT" />
-      <h2 id="loginTitle" style="margin:0;color:var(--navy);">Sistem Keuangan RT</h2>
+      <img id="loginLogo" class="logo-img" alt="Logo RW" />
+      <h2 id="loginTitle" style="margin:0;color:var(--navy);">Sistem Laporan Keuangan RW</h2>
       <p id="loginAddr" class="addr-text" style="margin-bottom:18px;">Alamat belum diatur</p>
       <form id="loginForm">
         <div style="margin-bottom:10px;">
@@ -142,9 +142,9 @@
   <div id="appView" class="hidden">
     <header class="topbar">
       <div class="brand">
-        <img id="appLogo" class="logo-sm" alt="Logo RT" />
+        <img id="appLogo" class="logo-sm" alt="Logo RW" />
         <div style="min-width:0;">
-          <h2 id="appTitle">Sistem Keuangan RT</h2>
+          <h2 id="appTitle">Sistem Laporan Keuangan RW</h2>
           <div id="appAddr" class="addr-text">Alamat belum diatur</div>
         </div>
       </div>
@@ -159,12 +159,12 @@
     <main class="container">
       <div class="tabs">
         <button class="tab-btn active" data-tab="dashboard" onclick="openTab('dashboard', this)">Dashboard</button>
-        <button class="tab-btn" data-tab="iuran" onclick="openTab('iuran', this)">Folder Penerimaan Iuran Bulanan per RT</button>
-        <button class="tab-btn" data-tab="pamsimas" onclick="openTab('pamsimas', this)">Folder Pengolahan Air PAMSIMAS</button>
-        <button class="tab-btn" data-tab="pedagang" onclick="openTab('pedagang', this)">Folder Pengolahan Pedagang</button>
-        <button class="tab-btn" data-tab="kas" onclick="openTab('kas', this)">Folder Uang Pemasukan &amp; Pengeluaran</button>
-        <button class="tab-btn" data-tab="rekap" onclick="openTab('rekap', this)">Folder Rekap Akun &amp; Tahunan</button>
-        <button class="tab-btn" data-tab="pengaturan" id="tabPengaturan" onclick="openTab('pengaturan', this)">Folder Pengaturan</button>
+        <button class="tab-btn" data-tab="iuran" onclick="openTab('iuran', this)">Penerimaan Iuran Bulanan per RT</button>
+        <button class="tab-btn" data-tab="pamsimas" onclick="openTab('pamsimas', this)">Pengolahan Air PAMSIMAS</button>
+        <button class="tab-btn" data-tab="pedagang" onclick="openTab('pedagang', this)">Pengolahan Pedagang</button>
+        <button class="tab-btn" data-tab="kas" onclick="openTab('kas', this)">Uang Pemasukan &amp; Pengeluaran</button>
+        <button class="tab-btn" data-tab="rekap" onclick="openTab('rekap', this)">Rekap Akun &amp; Tahunan</button>
+        <button class="tab-btn" data-tab="pengaturan" id="tabPengaturan" onclick="openTab('pengaturan', this)">Pengaturan</button>
       </div>
 
       <!-- TAB 1: DASHBOARD -->
@@ -196,7 +196,7 @@
       <!-- TAB 2: IURAN -->
       <section id="pane-iuran" class="tab-pane hidden">
         <div class="card admin-only">
-          <h3 id="titleFormIuran">Input / Edit Data - Folder Penerimaan Iuran Bulanan per RT</h3>
+          <h3 id="titleFormIuran">Input / Edit Data - Penerimaan Iuran Bulanan per RT</h3>
           <div id="iuranEditBanner" class="edit-banner hidden">Mode Edit Aktif — Ubah data RT lalu klik Update.</div>
           <form id="iuranForm" class="grid-form">
             <div><label>Periode</label><input type="month" id="iuranPeriode" required /></div>
@@ -253,7 +253,7 @@
       <!-- TAB 3: PAMSIMAS -->
       <section id="pane-pamsimas" class="tab-pane hidden">
         <div class="card admin-only">
-          <h3 id="titleFormPamsimas">Input / Edit Data - PAMSIMAS</h3>
+          <h3 id="titleFormPamsimas">Input / Edit Data - Pengolahan Air PAMSIMAS</h3>
           <div id="pamEditBanner" class="edit-banner hidden">Mode Edit Aktif</div>
           <form id="pamForm" class="grid-form">
             <div><label>Tanggal</label><input type="date" id="pamTgl" required /></div>
@@ -290,7 +290,7 @@
       <!-- TAB 4: PEDAGANG -->
       <section id="pane-pedagang" class="tab-pane hidden">
         <div class="card admin-only">
-          <h3 id="titleFormPedagang">Input / Edit Data - Pedagang</h3>
+          <h3 id="titleFormPedagang">Input / Edit Data - Pengolahan Pedagang</h3>
           <div id="pedEditBanner" class="edit-banner hidden">Mode Edit Aktif</div>
           <form id="pedForm" class="grid-form">
             <div><label>Tanggal</label><input type="date" id="pedTgl" required /></div>
@@ -326,7 +326,7 @@
       <!-- TAB 5: KAS -->
       <section id="pane-kas" class="tab-pane hidden">
         <div class="card admin-only">
-          <h3 id="titleFormKas">Input / Edit Data - Kas</h3>
+          <h3 id="titleFormKas">Input / Edit Data - Uang Pemasukan &amp; Pengeluaran</h3>
           <div id="kasEditBanner" class="edit-banner hidden">Mode Edit Aktif</div>
           <form id="kasForm" class="grid-form">
             <div><label>Tanggal</label><input type="date" id="kasTgl" required /></div>
@@ -400,7 +400,7 @@
               <div style="margin-bottom:10px;"><label>Nama Sistem / RT / RW</label><input id="setNama" required /></div>
               <div style="margin-bottom:10px;"><label>Alamat Lengkap</label><textarea id="setAlamat" rows="2"></textarea></div>
               <div style="margin-bottom:10px;"><label>URL Google Apps Script (Real-Time)</label><input id="setSyncUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
-              <div style="margin-bottom:12px;"><label>Upload Logo (URL + Favicon)</label><input type="file" id="setLogoFile" accept="image/*" /></div>
+              <div style="margin-bottom:12px;"><label>Upload Logo (URL + Favicon + Sync)</label><input type="file" id="setLogoFile" accept="image/*" /></div>
               <button type="submit">Simpan Identitas &amp; Sync</button>
               <div id="setProfileMsg" class="msg ok"></div>
             </form>
@@ -469,7 +469,7 @@
     const DEFAULT_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
         <rect width="100" height="100" rx="20" fill="#1e3a5f"/>
-        <text x="50" y="58" font-family="Arial,sans-serif" font-size="32" font-weight="bold" fill="#fff" text-anchor="middle">RT</text>
+        <text x="50" y="58" font-family="Arial,sans-serif" font-size="32" font-weight="bold" fill="#fff" text-anchor="middle">RW</text>
       </svg>`
     );
 
@@ -484,10 +484,10 @@
     };
 
     const KEYS = {
-      users: 'rt_sys_users_v9', profile: 'rt_sys_profile_v9', folders: 'rt_sys_folders_v9',
-      session: 'rt_sys_session_v9', iuran: 'rt_sys_iuran_v9', pamsimas: 'rt_sys_pamsimas_v9',
-      pedagang: 'rt_sys_pedagang_v9', kas: 'rt_sys_kas_v9', syncUrl: 'rt_sys_sync_url_v9',
-      updatedAt: 'rt_sys_updated_at_v9'
+      users: 'rw_sys_users_v10', profile: 'rw_sys_profile_v10', folders: 'rw_sys_folders_v10',
+      session: 'rw_sys_session_v10', iuran: 'rw_sys_iuran_v10', pamsimas: 'rw_sys_pamsimas_v10',
+      pedagang: 'rw_sys_pedagang_v10', kas: 'rw_sys_kas_v10', syncUrl: 'rw_sys_sync_url_v10',
+      updatedAt: 'rw_sys_updated_at_v10', lastSig: 'rw_sys_last_sig_v10'
     };
 
     const EDIT_IDS = { iuran: null, pamsimas: null, pedagang: null, kas: null };
@@ -504,7 +504,33 @@
 
     function setFavicon(logoSrc) {
       const link = document.getElementById('favicon');
-      if (link) link.href = logoSrc || DEFAULT_LOGO;
+      if (!link) return;
+      const src = logoSrc || DEFAULT_LOGO;
+      link.type = src.startsWith('data:image/svg+xml') ? 'image/svg+xml' : 'image/png';
+      link.href = src;
+    }
+
+    function compressLogoFile(file, maxSize = 256) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round((img.width || maxSize) * scale));
+            const h = Math.max(1, Math.round((img.height || maxSize) * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/png', 0.9));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     function seedSampleIfEmpty() {
@@ -523,7 +549,7 @@
     }
 
     function getUsers() { return getJSON(KEYS.users, { bendahara: { pass: 'rt123', role: 'admin', label: 'Bendahara (Admin)' }, ketuart: { pass: 'rt123', role: 'viewer', label: 'Ketua (Lihat Saja)' } }); }
-    function getProfile() { return getJSON(KEYS.profile, { nama: 'Sistem Laporan Keuangan RT', alamat: 'Desa Ciledug, Kec. Setu, Kab. Bekasi', logo: DEFAULT_LOGO }); }
+    function getProfile() { return getJSON(KEYS.profile, { nama: 'Sistem Laporan Keuangan RW', alamat: 'Desa Ciledug, Kec. Setu, Kab. Bekasi', logo: DEFAULT_LOGO }); }
     function getFolders() { return { ...DEFAULT_FOLDERS, ...getJSON(KEYS.folders, DEFAULT_FOLDERS) }; }
     function getSyncUrl() { return (localStorage.getItem(KEYS.syncUrl) || DEFAULT_SYNC_URL).trim(); }
 
@@ -536,28 +562,42 @@
       };
     }
 
+    function snapshotSig(data) {
+      return JSON.stringify({
+        p: data.profile?.nama, a: data.profile?.alamat, l: (data.profile?.logo || '').slice(0, 80),
+        f: data.folders, u: data.updatedAt,
+        n: [data.iuran?.length, data.pamsimas?.length, data.pedagang?.length, data.kas?.length]
+      });
+    }
+
     function applySnapshot(data, notify = false) {
       if (!data) return;
       if (data.users) setJSON(KEYS.users, data.users);
-      if (data.profile) setJSON(KEYS.profile, data.profile);
-      if (data.folders) setJSON(KEYS.folders, data.folders);
+      if (data.profile) setJSON(KEYS.profile, { ...getProfile(), ...data.profile, logo: data.profile.logo || DEFAULT_LOGO });
+      if (data.folders) setJSON(KEYS.folders, { ...DEFAULT_FOLDERS, ...data.folders });
       if (Array.isArray(data.iuran)) setJSON(KEYS.iuran, data.iuran);
       if (Array.isArray(data.pamsimas)) setJSON(KEYS.pamsimas, data.pamsimas);
       if (Array.isArray(data.pedagang)) setJSON(KEYS.pedagang, data.pedagang);
       if (Array.isArray(data.kas)) setJSON(KEYS.kas, data.kas);
-      if (data.updatedAt) localStorage.setItem(KEYS.updatedAt, String(data.updatedAt));
+      const ts = Number(data.updatedAt || Date.now());
+      localStorage.setItem(KEYS.updatedAt, String(ts));
+      localStorage.setItem(KEYS.lastSig, snapshotSig(data));
       applyBrandAndFolders();
       renderAll();
-      if (notify) showToast('Data tersinkronisasi.');
+      if (notify) showToast('Data, logo & folder tersinkronisasi.');
     }
 
     async function pushToCloud() {
-      localStorage.setItem(KEYS.updatedAt, String(Date.now()));
+      const ts = Date.now();
+      localStorage.setItem(KEYS.updatedAt, String(ts));
+      const snap = buildSnapshot();
+      snap.updatedAt = ts;
+      localStorage.setItem(KEYS.lastSig, snapshotSig(snap));
       const url = getSyncUrl();
       if (!url) return;
       const pill = document.getElementById('syncStatus');
       try {
-        await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'save', payload: buildSnapshot() }) });
+        await fetch(url, { method: 'POST', mode: 'no-cors', cache: 'no-store', body: JSON.stringify({ action: 'save', payload: snap }) });
         pill.textContent = 'Live Sync'; pill.className = 'sync-pill live';
       } catch {
         pill.textContent = 'Sync Gagal'; pill.className = 'sync-pill err';
@@ -569,11 +609,14 @@
       const pill = document.getElementById('syncStatus');
       if (!url) { pill.textContent = 'Lokal'; pill.className = 'sync-pill'; return; }
       try {
-        const res = await fetch(url + '?action=load&t=' + Date.now());
+        const res = await fetch(url + '?action=load&t=' + Date.now(), { cache: 'no-store' });
         const json = await res.json();
         const remote = json?.payload || json;
         const localTs = Number(localStorage.getItem(KEYS.updatedAt) || 0);
-        if (remote && Number(remote.updatedAt || 0) > localTs) {
+        const remoteTs = Number(remote?.updatedAt || 0);
+        const remoteSig = remote ? snapshotSig(remote) : '';
+        const localSig = localStorage.getItem(KEYS.lastSig) || '';
+        if (remote && (remoteTs > localTs || (remoteSig && remoteSig !== localSig && remoteTs >= localTs))) {
           applySnapshot(remote, notify);
         } else if (notify) showToast('Data sudah terbaru.');
         pill.textContent = 'Live Sync'; pill.className = 'sync-pill live';
@@ -585,13 +628,16 @@
     function applyBrandAndFolders() {
       const p = getProfile();
       const logo = p.logo || DEFAULT_LOGO;
+      document.title = p.nama || 'Sistem Laporan Keuangan RW';
       setFavicon(logo);
       ['loginTitle', 'appTitle', 'pdfOrg'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.nama; });
       ['loginAddr', 'appAddr', 'pdfAddr'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.alamat; });
       ['loginLogo', 'appLogo', 'pdfLogo'].forEach(id => { const el = document.getElementById(id); if (el) el.src = logo; });
-      document.getElementById('setNama').value = p.nama;
-      document.getElementById('setAlamat').value = p.alamat;
-      document.getElementById('setSyncUrl').value = getSyncUrl();
+
+      const active = document.activeElement;
+      if (active !== document.getElementById('setNama')) document.getElementById('setNama').value = p.nama;
+      if (active !== document.getElementById('setAlamat')) document.getElementById('setAlamat').value = p.alamat;
+      if (active !== document.getElementById('setSyncUrl')) document.getElementById('setSyncUrl').value = getSyncUrl();
 
       const f = getFolders();
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => { if (f[btn.dataset.tab]) btn.textContent = f[btn.dataset.tab]; });
@@ -603,12 +649,16 @@
       document.getElementById('titleListPedagang').textContent = `Daftar Transaksi - ${f.pedagang}`;
       document.getElementById('titleFormKas').textContent = `Input / Edit Data - ${f.kas}`;
       document.getElementById('titleListKas').textContent = `Buku Kas Umum (BKU) - ${f.kas}`;
-      document.getElementById('titleEditFolders').textContent = `Edit Nama Folder & ${f.pengaturan.replace(/^Folder\s+/i, '')}`;
+      document.getElementById('titleEditFolders').textContent = `Edit Nama Folder & ${f.pengaturan}`;
 
-      document.getElementById('fnDashboard').value = f.dashboard; document.getElementById('fnIuran').value = f.iuran;
-      document.getElementById('fnPamsimas').value = f.pamsimas; document.getElementById('fnPedagang').value = f.pedagang;
-      document.getElementById('fnKas').value = f.kas; document.getElementById('fnRekap').value = f.rekap;
-      document.getElementById('fnPengaturan').value = f.pengaturan;
+      const folderMap = [
+        ['fnDashboard', f.dashboard], ['fnIuran', f.iuran], ['fnPamsimas', f.pamsimas],
+        ['fnPedagang', f.pedagang], ['fnKas', f.kas], ['fnRekap', f.rekap], ['fnPengaturan', f.pengaturan]
+      ];
+      folderMap.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val;
+      });
     }
 
     document.getElementById('loginForm').addEventListener('submit', (e) => {
@@ -740,33 +790,53 @@
       renderAll(); pushToCloud();
     }
 
-    document.getElementById('setProfileForm').addEventListener('submit', (e) => {
+    document.getElementById('setProfileForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       localStorage.setItem(KEYS.syncUrl, (document.getElementById('setSyncUrl').value || DEFAULT_SYNC_URL).trim());
       const cur = getProfile();
       cur.nama = document.getElementById('setNama').value.trim();
       cur.alamat = document.getElementById('setAlamat').value.trim();
       const file = document.getElementById('setLogoFile').files[0];
-      const finish = () => { setJSON(KEYS.profile, cur); applyBrandAndFolders(); pushToCloud(); document.getElementById('setProfileMsg').textContent = 'Identitas, logo & URL tersimpan.'; };
-      if (file) { const r = new FileReader(); r.onload = () => { cur.logo = r.result; finish(); }; r.readAsDataURL(file); } else finish();
+      if (file) {
+        try { cur.logo = await compressLogoFile(file, 256); } catch (_) {}
+      }
+      setJSON(KEYS.profile, cur);
+      applyBrandAndFolders();
+      await pushToCloud();
+      document.getElementById('setProfileMsg').textContent = 'Identitas, logo & URL tersimpan & disinkronkan.';
+      showToast('Logo & identitas tersinkron.');
     });
 
-    document.getElementById('setFolderForm').addEventListener('submit', (e) => {
+    document.getElementById('setFolderForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      setJSON(KEYS.folders, { dashboard:fnDashboard.value.trim()||DEFAULT_FOLDERS.dashboard, iuran:fnIuran.value.trim()||DEFAULT_FOLDERS.iuran,
-        pamsimas:fnPamsimas.value.trim()||DEFAULT_FOLDERS.pamsimas, pedagang:fnPedagang.value.trim()||DEFAULT_FOLDERS.pedagang,
-        kas:fnKas.value.trim()||DEFAULT_FOLDERS.kas, rekap:fnRekap.value.trim()||DEFAULT_FOLDERS.rekap, pengaturan:fnPengaturan.value.trim()||DEFAULT_FOLDERS.pengaturan });
-      applyBrandAndFolders(); renderAll(); pushToCloud(); document.getElementById('setFolderMsg').textContent = 'Nama folder diperbarui.';
+      setJSON(KEYS.folders, {
+        dashboard: fnDashboard.value.trim() || DEFAULT_FOLDERS.dashboard,
+        iuran: fnIuran.value.trim() || DEFAULT_FOLDERS.iuran,
+        pamsimas: fnPamsimas.value.trim() || DEFAULT_FOLDERS.pamsimas,
+        pedagang: fnPedagang.value.trim() || DEFAULT_FOLDERS.pedagang,
+        kas: fnKas.value.trim() || DEFAULT_FOLDERS.kas,
+        rekap: fnRekap.value.trim() || DEFAULT_FOLDERS.rekap,
+        pengaturan: fnPengaturan.value.trim() || DEFAULT_FOLDERS.pengaturan
+      });
+      applyBrandAndFolders(); renderAll();
+      await pushToCloud();
+      document.getElementById('setFolderMsg').textContent = 'Nama folder diperbarui & disinkronkan.';
+      showToast('Nama folder tersinkron.');
     });
 
-    function resetFolderNames() { setJSON(KEYS.folders, DEFAULT_FOLDERS); applyBrandAndFolders(); renderAll(); pushToCloud(); }
+    async function resetFolderNames() {
+      setJSON(KEYS.folders, DEFAULT_FOLDERS);
+      applyBrandAndFolders(); renderAll();
+      await pushToCloud();
+      document.getElementById('setFolderMsg').textContent = 'Dikembalikan ke default & disinkronkan.';
+    }
 
-    document.getElementById('setPassForm').addEventListener('submit', (e) => {
+    document.getElementById('setPassForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = resetUser.value, p1 = newPass.value, p2 = confirmPass.value;
       if (p1 !== p2) { setPassMsg.className='msg err'; setPassMsg.textContent='Konfirmasi password tidak sama.'; return; }
       const users = getUsers(); users[u].pass = p1; setJSON(KEYS.users, users);
-      pushToCloud(); setPassMsg.className='msg ok'; setPassMsg.textContent=`Password "${u}" direset.`; e.target.reset();
+      await pushToCloud(); setPassMsg.className='msg ok'; setPassMsg.textContent=`Password "${u}" direset & disinkronkan.`; e.target.reset();
     });
 
     function sumFolder(list) { let m=0,k=0; list.forEach(x=>{if(x.jenis==='masuk')m+=x.nominal;else k+=x.nominal;}); return {m,k,s:m-k}; }
@@ -880,7 +950,9 @@
     }
 
     seedSampleIfEmpty(); applyBrandAndFolders(); initApp();
-    setInterval(() => { if (!document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); }, 5000);
+    setInterval(() => { if (!document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); }, 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); });
+    window.addEventListener('focus', () => { if (!document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); });
   </script>
 </body>
 </html>
