@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Sistem Laporan Keuangan RW</title>
+  <meta name="theme-color" content="#1e3a5f" />
+  <title>Sistem Laporan Keuangan RW. 011</title>
   <link id="favicon" rel="icon" href="data:," />
+  <link id="manifestLink" rel="manifest" href="" />
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     :root {
       --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
@@ -23,12 +26,19 @@
     .logo-img { width: 76px; height: 76px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); background: #fff; margin: 0 auto 10px; display: block; }
     .logo-sm { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); background: #fff; flex-shrink: 0; }
     .addr-text { font-size: 12px; color: var(--muted); margin: 2px 0 0; word-break: break-word; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 42px; }
+    .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; color: var(--muted); border: none; min-height: 30px; width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pw-eye:hover { background: #f1f5f9; color: var(--navy); }
+    .role-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .role-chip { background: #f8fafc; color: var(--navy); border: 1px solid var(--border); font-size: 12px; min-height: 34px; padding: 6px 8px; }
+    .role-chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 
     /* App Layout */
     .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 20; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 240px; }
     .brand h2 { margin: 0; font-size: 16px; color: var(--navy); line-height: 1.25; }
-    .container { max-width: 1220px; margin: 16px auto; padding: 0 12px 32px; }
+    .container { max-width: 1260px; margin: 16px auto; padding: 0 12px 32px; }
 
     /* Sync Pill */
     .sync-pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: #e2e8f0; color: #0f172a; font-weight: 600; }
@@ -39,31 +49,41 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
     .tab-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 9px 13px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
     .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .tab-btn.input-tab { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.input-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     /* Cards & KPI */
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
     .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--navy); }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; align-items: end; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
     .kpi-card { background: var(--navy); color: #fff; border-radius: 10px; padding: 14px; text-align: center; }
     .kpi-label { font-size: 11px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.4px; }
     .kpi-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
     .masuk { color: #047857; font-weight: 600; }
     .keluar { color: var(--danger); font-weight: 600; }
 
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; text-align: left; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; text-align: left; font-weight: 500; }
     input, select, textarea, button { font-size: 14px; border-radius: 8px; border: 1px solid var(--border); padding: 9px 10px; }
     input, select, textarea { width: 100%; background: #fff; color: var(--text); }
+    input[readonly] { background: #f1f5f9; font-weight: 700; color: var(--navy); }
     button { background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer; min-height: 38px; }
     button:hover { background: var(--primary-hover); }
     button.navy { background: var(--navy); }
     button.secondary { background: #475569; }
+    button.excel { background: #15803d; }
+    button.excel:hover { background: #166534; }
+    button.install { background: #0369a1; }
+    button.install:hover { background: #075985; }
     button.warn { background: var(--warn); }
     button.danger { background: var(--danger); }
     button.sm { padding: 5px 8px; font-size: 12px; min-height: 32px; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .edit-banner { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+    .target-box { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--navy); font-weight: 600; margin-top: 8px; cursor: pointer; }
+    .check-row input { width: auto; }
 
     /* Tables */
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -71,9 +91,10 @@
     th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; white-space: nowrap; }
     th { background: var(--navy); color: #fff; font-weight: 600; }
     tr.total-row td { background: #e2e8f0; font-weight: 700; }
+    tr.subhead-row td { background: #f1f5f9; font-weight: 700; color: var(--navy); }
     .num { text-align: right; }
     .center { text-align: center; }
-    .badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; display: inline-block; }
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-no { background: #fee2e2; color: #991b1b; }
     .note-box { margin-top: 12px; font-size: 12px; color: #334155; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
@@ -86,24 +107,32 @@
     /* PDF Stage */
     #pdfStageWrap { position: fixed; left: -99999px; top: 0; width: 1122px; background: #ffffff; color: #0f172a; z-index: -1; }
     .pdf-sheet { width: 1122px; padding: 22px 30px; background: #ffffff; color: #0f172a; }
-    .pdf-head { display: flex; align-items: center; gap: 12px; border-bottom: 2.5px solid #1e3a5f; padding-bottom: 9px; margin-bottom: 12px; }
+    .pdf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2.5px solid #1e3a5f; padding-bottom: 9px; margin-bottom: 12px; }
+    .pdf-head-left { display: flex; align-items: center; gap: 12px; }
     .pdf-head img { width: 48px; height: 48px; object-fit: contain; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
     .pdf-title { font-size: 16px; font-weight: 700; color: #1e3a5f; margin: 0; }
     .pdf-sub { font-size: 11.5px; color: #475569; margin: 2px 0 0; }
     .pdf-doc { font-size: 12.5px; font-weight: 700; color: #0f172a; margin-top: 3px; }
+    .pdf-print-meta { text-align: right; font-size: 10.5px; color: #475569; white-space: nowrap; }
     .pdf-body .card { padding: 10px 12px; margin-bottom: 10px; border-radius: 8px; }
     .pdf-body .card h3 { font-size: 13px; margin-bottom: 6px; }
     .pdf-body .grid-4 { gap: 8px; margin-bottom: 10px; }
     .pdf-body .kpi-card { padding: 9px 10px; }
     .pdf-body .kpi-val { font-size: 15px; }
-    .pdf-body table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    .pdf-body table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
     .pdf-body th, .pdf-body td { border: 1px solid #cbd5e1; padding: 4px 5px; white-space: normal; }
     .pdf-body th { background: #1e3a5f; color: #fff; }
     .pdf-body .no-print, .pdf-body .admin-only, .pdf-body button { display: none !important; }
     .pdf-sheet.fit-one-page .pdf-body img.pdf-chart-img { max-height: 155px !important; }
-    .pdf-sign { display: flex; justify-content: space-between; margin-top: 16px; font-size: 11.5px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
-    .pdf-sign > div { width: 45%; }
-    .pdf-sig-line { margin-top: 42px; border-bottom: 1px solid #0f172a; display: inline-block; min-width: 185px; font-weight: 700; }
+
+    /* Footer & Tanda Tangan PDF */
+    .pdf-footer { margin-top: 18px; break-inside: avoid; page-break-inside: avoid; }
+    .pdf-date-row { display: flex; justify-content: flex-end; font-size: 11.5px; color: #0f172a; margin-bottom: 8px; padding-right: 12px; }
+    .pdf-sign { display: flex; justify-content: space-between; font-size: 11.5px; text-align: center; }
+    .pdf-sign-col { width: 45%; display: flex; flex-direction: column; align-items: center; }
+    .pdf-sign-label { line-height: 1.45; margin-bottom: 52px; }
+    .pdf-sign-label strong { font-weight: 600; color: #0f172a; }
+    .pdf-sig-line { border-bottom: 1px solid #0f172a; min-width: 195px; padding: 0 8px 2px; font-weight: 700; display: inline-block; }
 
     .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
 
@@ -117,22 +146,32 @@
 </head>
 <body>
 
-  <!-- LOGIN -->
+  <!-- LOGIN (Tanpa kolom username terlihat) -->
   <section id="loginView" class="login-wrap">
     <div class="login-card">
       <img id="loginLogo" class="logo-img hidden" alt="Logo RW" />
-      <h2 id="loginTitle" style="margin:0;color:var(--navy);">Sistem Laporan Keuangan RW</h2>
-      <p id="loginAddr" class="addr-text" style="margin-bottom:18px;">Alamat belum diatur</p>
+      <h2 id="loginTitle" style="margin:0;color:var(--navy);">RW. 011 Perum Mustika Gandaria</h2>
+      <p id="loginAddr" class="addr-text" style="margin-bottom:16px;">Desa Ciledug, Kec. Setu, Kab. Bekasi</p>
       <form id="loginForm">
-        <div style="margin-bottom:10px;">
-          <label for="username">Username</label>
-          <input id="username" required autocomplete="username" placeholder="bendahara / ketuart" />
+        <div class="role-switch" role="tablist" aria-label="Pilih akses masuk">
+          <button type="button" class="role-chip active" data-role="bendahara" onclick="selectLoginRole('bendahara', this)">Bendahara</button>
+          <button type="button" class="role-chip" data-role="ketuart" onclick="selectLoginRole('ketuart', this)">Ketua RW</button>
         </div>
+        <input type="hidden" id="username" value="bendahara" />
         <div style="margin-bottom:14px;">
-          <label for="password">Password</label>
-          <input id="password" type="password" required autocomplete="current-password" />
+          <label for="password">Kata Sandi</label>
+          <div class="pw-wrap">
+            <input id="password" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
+            <button type="button" class="pw-eye" aria-label="Lihat atau sembunyikan kata sandi" onclick="togglePasswordVisibility()">
+              <svg id="eyeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
         <button type="submit" style="width:100%;">Masuk Sistem</button>
+        <button type="button" id="loginInstallBtn" class="install" style="width:100%;margin-top:8px;" onclick="triggerInstallApp()">Pasang / Instal Aplikasi</button>
         <div id="loginError" class="msg err"></div>
       </form>
     </div>
@@ -144,12 +183,13 @@
       <div class="brand">
         <img id="appLogo" class="logo-sm hidden" alt="Logo RW" />
         <div style="min-width:0;">
-          <h2 id="appTitle">Sistem Laporan Keuangan RW</h2>
-          <div id="appAddr" class="addr-text">Alamat belum diatur</div>
+          <h2 id="appTitle">RW. 011 Perum Mustika Gandaria</h2>
+          <div id="appAddr" class="addr-text">Desa Ciledug, Kec. Setu, Kab. Bekasi</div>
         </div>
       </div>
       <div class="actions">
         <span id="syncStatus" class="sync-pill">Menghubungkan...</span>
+        <button id="appInstallBtn" class="install sm" onclick="triggerInstallApp()">Instal App</button>
         <button class="secondary sm" onclick="pullFromCloud(true)">Sync</button>
         <small id="userInfo" style="color:var(--muted);"></small>
         <button class="danger sm" onclick="logout()">Keluar</button>
@@ -159,61 +199,161 @@
     <main class="container">
       <div class="tabs">
         <button class="tab-btn active" data-tab="dashboard" onclick="openTab('dashboard', this)">Dashboard</button>
-        <button class="tab-btn" data-tab="iuran" onclick="openTab('iuran', this)">Penerimaan Iuran Bulanan per RT</button>
-        <button class="tab-btn" data-tab="pamsimas" onclick="openTab('pamsimas', this)">Pengolahan Air PAMSIMAS</button>
-        <button class="tab-btn" data-tab="pedagang" onclick="openTab('pedagang', this)">Pengolahan Pedagang</button>
-        <button class="tab-btn" data-tab="kas" onclick="openTab('kas', this)">Uang Pemasukan &amp; Pengeluaran</button>
+        <button class="tab-btn input-tab admin-only" data-tab="input" onclick="openTab('input', this)">+ Input Laporan (1 Pintu)</button>
+        <button class="tab-btn" data-tab="iuran" onclick="openTab('iuran', this)">Iuran Bulanan per RT</button>
+        <button class="tab-btn" data-tab="kas" onclick="openTab('kas', this)">Buku Kas Umum (BKU)</button>
         <button class="tab-btn" data-tab="rekap" onclick="openTab('rekap', this)">Rekap Akun &amp; Tahunan</button>
-        <button class="tab-btn" data-tab="pengaturan" id="tabPengaturan" onclick="openTab('pengaturan', this)">Pengaturan</button>
+        <button class="tab-btn" data-tab="pamsimas" onclick="openTab('pamsimas', this)">Air PAMSIMAS</button>
+        <button class="tab-btn" data-tab="pedagang" onclick="openTab('pedagang', this)">Pedagang</button>
+        <button class="tab-btn admin-only" data-tab="pengaturan" id="tabPengaturan" onclick="openTab('pengaturan', this)">Pengaturan</button>
       </div>
 
-      <!-- TAB 1: DASHBOARD -->
+      <!-- TAB: DASHBOARD -->
       <section id="pane-dashboard" class="tab-pane">
         <div class="grid-4">
-          <div class="kpi-card"><div class="kpi-label">Total Penerimaan</div><div id="kpiMasuk" class="kpi-val">Rp 0</div></div>
-          <div class="kpi-card"><div class="kpi-label">Total Pengeluaran</div><div id="kpiKeluar" class="kpi-val">Rp 0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Penerimaan (BKU)</div><div id="kpiMasuk" class="kpi-val">Rp 0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Pengeluaran (BKU)</div><div id="kpiKeluar" class="kpi-val">Rp 0</div></div>
           <div class="kpi-card"><div class="kpi-label">Saldo Akhir Kas</div><div id="kpiSaldo" class="kpi-val">Rp 0</div></div>
-          <div class="kpi-card"><div class="kpi-label">Jumlah Item/Transaksi</div><div id="kpiCount" class="kpi-val">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">Jumlah Transaksi BKU</div><div id="kpiCount" class="kpi-val">0</div></div>
         </div>
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 style="margin:0;">Grafik Perbandingan Penerimaan &amp; Pengeluaran per Folder</h3>
-            <button class="navy sm" onclick="downloadPDF('dashboard')">Unduh PDF</button>
+            <h3 style="margin:0;">Perbandingan Penerimaan &amp; Pengeluaran per Pos Anggaran (Akun BKU)</h3>
+            <div class="actions">
+              <button class="excel sm" onclick="exportExcel('dashboard')">Unduh Excel</button>
+              <button class="navy sm" onclick="downloadPDF('dashboard')">Unduh PDF</button>
+            </div>
           </div>
           <canvas id="chartDashboard" class="chart" width="900" height="280"></canvas>
         </div>
         <div class="card">
-          <h3>Ringkasan per Folder</h3>
+          <h3>Ringkasan per Pos Anggaran / Folder</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Folder</th><th class="num">Penerimaan</th><th class="num">Pengeluaran</th><th class="num">Saldo Folder</th></tr></thead>
+              <thead><tr><th>Kode</th><th>Pos Anggaran / Nama Akun</th><th class="num">Jml Trx</th><th class="num">Penerimaan (Debit)</th><th class="num">Pengeluaran (Kredit)</th><th class="num">Saldo Bersih</th></tr></thead>
               <tbody id="summaryBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: IURAN -->
-      <section id="pane-iuran" class="tab-pane hidden">
-        <div class="card admin-only">
-          <h3 id="titleFormIuran">Input / Edit Data - Penerimaan Iuran Bulanan per RT</h3>
-          <div id="iuranEditBanner" class="edit-banner hidden">Mode Edit Aktif — Ubah data RT lalu klik Update.</div>
-          <form id="iuranForm" class="grid-form">
-            <div><label>Periode</label><input type="month" id="iuranPeriode" required /></div>
-            <div><label>RT</label><input id="iuranRt" placeholder="RT 01" required /></div>
-            <div><label>Jumlah KK</label><input type="number" id="iuranKk" min="0" required /></div>
-            <div><label>Security (Rp)</label><input type="number" id="iuranSec" min="0" required /></div>
-            <div><label>Sampah (Rp)</label><input type="number" id="iuranSam" min="0" required /></div>
-            <div><label>Posyandu (Rp)</label><input type="number" id="iuranPos" min="0" required /></div>
-            <div><label>Kas RW (Rp)</label><input type="number" id="iuranKas" min="0" required /></div>
-            <div><label>Sudah Disetor (Rp)</label><input type="number" id="iuranSetor" min="0" required /></div>
-            <div><label>Keterangan</label><input id="iuranKet" placeholder="22/11/2026" /></div>
-            <div class="actions">
-              <button type="submit" id="iuranSubmitBtn" style="flex:1;">Simpan</button>
-              <button type="button" id="iuranCancelBtn" class="secondary hidden" onclick="cancelEdit('iuran')">Batal</button>
+      <!-- TAB: INPUT TERPUSAT (1 PINTU / 1 FOLDER) -->
+      <section id="pane-input" class="tab-pane hidden admin-only">
+        <div class="card">
+          <h3 style="margin-bottom:6px;">Form Input Laporan Terpusat (1 Pintu)</h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Semua laporan diinput dari satu tempat ini. Pilih <b>Tujuan Laporan</b> di bawah agar data otomatis masuk ke folder yang sesuai.</p>
+          <div id="masterEditBanner" class="edit-banner hidden">Mode Edit Aktif — Ubah data lalu klik Update.</div>
+
+          <div class="target-box">
+            <div class="grid-form">
+              <div>
+                <label><b>Pilih Tujuan Laporan (Masuk Ke Folder Mana)</b></label>
+                <select id="masterTarget" onchange="switchMasterForm()" style="font-weight:600;border-color:var(--primary);">
+                  <option value="kas">1. Buku Kas Umum (BKU) &amp; Monitoring Tahunan</option>
+                  <option value="iuran">2. Penerimaan Iuran Bulanan per RT (Tagihan &amp; Setoran)</option>
+                  <option value="pamsimas">3. Pengolahan Air PAMSIMAS</option>
+                  <option value="pedagang">4. Pengolahan Pedagang</option>
+                </select>
+              </div>
+              <div id="wrapAutoSyncBku" class="hidden">
+                <label class="check-row">
+                  <input type="checkbox" id="masterAutoBku" checked />
+                  <span>Sinkronkan juga ke Buku Kas Umum (BKU) &amp; Monitoring Tahunan</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <form id="masterForm">
+            <!-- FIELDS: BKU / KAS -->
+            <div id="fields-kas" class="master-section grid-form">
+              <div><label>Tanggal</label><input type="date" id="mKasTgl" /></div>
+              <div><label>No. Bukti / Referensi</label><input id="mKasRef" placeholder="BKM-2611-001" /></div>
+              <div>
+                <label>Kode Akun</label>
+                <select id="mKasKode" onchange="syncPosFromKode()">
+                  <option value="1">1 - Saldo Serah Terima Kas</option>
+                  <option value="2">2 - Iuran Bulanan Warga</option>
+                  <option value="3">3 - Pengelolaan Usaha RW. 11</option>
+                  <option value="4">4 - Operasional &amp; Kegiatan RW</option>
+                  <option value="5">5 - Pembayaran Kewajiban RW</option>
+                  <option value="6">6 - Cadangan Resiko Usaha RW. 11</option>
+                </select>
+              </div>
+              <div>
+                <label>Arus Kas</label>
+                <select id="mKasJenis">
+                  <option value="masuk">Pemasukan (Debit)</option>
+                  <option value="keluar">Pengeluaran (Kredit)</option>
+                </select>
+              </div>
+              <div><label>Pos Anggaran / Nama Akun</label><input id="mKasKategori" placeholder="Contoh: Operasional & Kegiatan RW" /></div>
+              <div style="grid-column: span 2;"><label>Uraian Transaksi</label><input id="mKasKet" placeholder="Contoh: Konsumsi rapat pengurus RW 011" /></div>
+              <div><label>Nominal (Rp)</label><input type="number" id="mKasNom" min="0" placeholder="0" /></div>
+            </div>
+
+            <!-- FIELDS: IURAN RT -->
+            <div id="fields-iuran" class="master-section hidden grid-form">
+              <div><label>Periode</label><input type="month" id="mIurPeriode" /></div>
+              <div><label>RT</label><input id="mIurRt" placeholder="RT 01" /></div>
+              <div><label>Jumlah KK</label><input type="number" id="mIurKk" min="0" value="0" oninput="calcIuranMaster()" /></div>
+              <div><label>Tagihan Security (Rp)</label><input type="number" id="mIurSec" min="0" value="0" oninput="calcIuranMaster()" /></div>
+              <div><label>Tagihan Sampah (Rp)</label><input type="number" id="mIurSam" min="0" value="0" oninput="calcIuranMaster()" /></div>
+              <div><label>Tagihan Posyandu (Rp)</label><input type="number" id="mIurPos" min="0" value="0" oninput="calcIuranMaster()" /></div>
+              <div><label>Kas RW (Rp)</label><input type="number" id="mIurKas" min="0" value="0" oninput="calcIuranMaster()" /></div>
+              <div><label>Total Tagihan Harus Dibayar (Rp)</label><input type="number" id="mIurTagihan" readonly value="0" /></div>
+              <div><label>Sudah Disetor / Dibayar (Rp)</label><input type="number" id="mIurSetor" min="0" value="0" oninput="calcIuranMaster()" /></div>
+              <div><label>Sisa Tagihan / Kurang Bayar (Rp)</label><input type="number" id="mIurSisa" readonly value="0" /></div>
+              <div><label>Status Otomatis</label><input id="mIurStatusPreview" readonly value="BELUM LUNAS" /></div>
+              <div><label>Keterangan / Tgl Bayar</label><input id="mIurKet" placeholder="25/11/2026" /></div>
+            </div>
+
+            <!-- FIELDS: PAMSIMAS -->
+            <div id="fields-pamsimas" class="master-section hidden grid-form">
+              <div><label>Tanggal</label><input type="date" id="mPamTgl" /></div>
+              <div><label>No. Bukti</label><input id="mPamRef" placeholder="BKM-001" /></div>
+              <div><label>Jenis</label><select id="mPamJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
+              <div><label>Pelanggan / Uraian</label><input id="mPamNama" placeholder="Hasil air Pamsimas 1 & 2" /></div>
+              <div><label>Meter Awal</label><input type="number" id="mPamAwal" value="0" min="0" oninput="calcPamMaster()" /></div>
+              <div><label>Meter Akhir</label><input type="number" id="mPamAkhir" value="0" min="0" oninput="calcPamMaster()" /></div>
+              <div><label>Tarif/m³ atau Nominal</label><input type="number" id="mPamTarif" value="0" min="0" oninput="calcPamMaster()" /></div>
+              <div><label>Total Tagihan / Nominal (Rp)</label><input type="number" id="mPamTotal" readonly value="0" /></div>
+              <div><label>Status</label><select id="mPamStatus"><option>Lunas</option><option>Belum Lunas</option></select></div>
+            </div>
+
+            <!-- FIELDS: PEDAGANG -->
+            <div id="fields-pedagang" class="master-section hidden grid-form">
+              <div><label>Tanggal</label><input type="date" id="mPedTgl" /></div>
+              <div><label>No. Bukti</label><input id="mPedRef" placeholder="BKM-010" /></div>
+              <div><label>Jenis</label><select id="mPedJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
+              <div><label>Nama Pedagang / Kelompok</label><input id="mPedNama" placeholder="Pedagang Luar / Dalam" /></div>
+              <div><label>Keterangan</label><input id="mPedKet" placeholder="Iuran bulan November 2026" /></div>
+              <div><label>Nominal Tagihan (Rp)</label><input type="number" id="mPedNom" min="0" value="0" /></div>
+              <div><label>Status</label><select id="mPedStatus"><option>Lunas</option><option>Belum Lunas</option></select></div>
+            </div>
+
+            <div class="actions" style="margin-top:14px;">
+              <button type="submit" id="masterSubmitBtn" style="min-width:160px;">Simpan Laporan</button>
+              <button type="button" id="masterCancelBtn" class="secondary hidden" onclick="cancelMasterEdit()">Batal Edit</button>
             </div>
           </form>
         </div>
+
+        <div class="card">
+          <h3>Ringkasan Cepat Status Tagihan RT (Sinkron)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>RT</th><th>Periode</th><th class="num">Total Tagihan</th><th class="num">Sudah Disetor</th><th class="num">Kurang Bayar</th><th class="center">Status</th></tr>
+              </thead>
+              <tbody id="quickIuranStatusBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: IURAN RT -->
+      <section id="pane-iuran" class="tab-pane hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <div>
@@ -222,7 +362,8 @@
             </div>
             <div class="actions">
               <input type="month" id="iuranFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;" />
-              <button class="secondary sm" onclick="exportCSV('iuran')">Export CSV</button>
+              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('iuran');">+ Input RT</button>
+              <button class="excel sm" onclick="exportExcel('iuran')">Unduh Excel</button>
               <button class="navy sm" onclick="downloadPDF('iuran')">Unduh PDF</button>
             </div>
           </div>
@@ -230,10 +371,10 @@
             <table>
               <thead>
                 <tr>
-                  <th>RT</th><th class="num">KK</th><th class="num">Security</th><th class="num">Sampah</th>
-                  <th class="num">Posyandu</th><th class="num">Kas RW</th><th class="num">Tagihan</th>
-                  <th class="num">Disetor</th><th class="num">Sisa</th><th class="center">Status</th>
-                  <th>Keterangan</th><th>Aksi</th>
+                  <th>RT</th><th class="num">KK</th><th class="num">Alokasi Security</th><th class="num">Alokasi Sampah</th>
+                  <th class="num">Alokasi Posyandu</th><th class="num">Kas RW</th><th class="num">Tagihan Bulanan</th>
+                  <th class="num">Sudah Disetor</th><th class="num">Sisa Tagihan</th><th class="center">Status</th>
+                  <th>Keterangan</th><th class="admin-only">Aksi</th>
                 </tr>
               </thead>
               <tbody id="iuranBody"></tbody>
@@ -244,145 +385,77 @@
             <ul>
               <li>Iuran Security dan Iuran Sampah terpenuhi penuh tanpa selisih; sisa dana dari eks Kas RW.</li>
               <li>Dana Rukun Kematian dibayarkan langsung ke panitia RUKEM setiap bulannya.</li>
-              <li>Pembayaran iuran paling lambat setiap tanggal 25 bulan berjalan.</li>
+              <li>Pembayaran iuran paling lambat setiap tanggal 25 bulan berjalan. Status otomatis <b>BELUM LUNAS</b> jika setor kurang dari total tagihan.</li>
             </ul>
           </div>
         </div>
       </section>
 
-      <!-- TAB 3: PAMSIMAS -->
-      <section id="pane-pamsimas" class="tab-pane hidden">
-        <div class="card admin-only">
-          <h3 id="titleFormPamsimas">Input / Edit Data - Pengolahan Air PAMSIMAS</h3>
-          <div id="pamEditBanner" class="edit-banner hidden">Mode Edit Aktif</div>
-          <form id="pamForm" class="grid-form">
-            <div><label>Tanggal</label><input type="date" id="pamTgl" required /></div>
-            <div><label>No. Bukti</label><input id="pamRef" placeholder="BKM-001" /></div>
-            <div><label>Jenis</label><select id="pamJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
-            <div><label>Pelanggan / Uraian</label><input id="pamNama" required /></div>
-            <div><label>Meter Awal</label><input type="number" id="pamAwal" value="0" min="0" /></div>
-            <div><label>Meter Akhir</label><input type="number" id="pamAkhir" value="0" min="0" /></div>
-            <div><label>Tarif/m³ atau Nominal</label><input type="number" id="pamTarif" min="0" required /></div>
-            <div><label>Status</label><select id="pamStatus"><option>Lunas</option><option>Belum Lunas</option></select></div>
-            <div class="actions">
-              <button type="submit" id="pamSubmitBtn" style="flex:1;">Simpan</button>
-              <button type="button" id="pamCancelBtn" class="secondary hidden" onclick="cancelEdit('pamsimas')">Batal</button>
-            </div>
-          </form>
-        </div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 id="titleListPamsimas" style="margin:0;">Daftar Transaksi - PAMSIMAS</h3>
-            <div class="actions">
-              <button class="secondary sm" onclick="exportCSV('pamsimas')">Export CSV</button>
-              <button class="navy sm" onclick="downloadPDF('pamsimas')">Unduh PDF</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Jenis</th><th>Uraian</th><th>Meter</th><th class="num">Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody id="pamBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: PEDAGANG -->
-      <section id="pane-pedagang" class="tab-pane hidden">
-        <div class="card admin-only">
-          <h3 id="titleFormPedagang">Input / Edit Data - Pengolahan Pedagang</h3>
-          <div id="pedEditBanner" class="edit-banner hidden">Mode Edit Aktif</div>
-          <form id="pedForm" class="grid-form">
-            <div><label>Tanggal</label><input type="date" id="pedTgl" required /></div>
-            <div><label>No. Bukti</label><input id="pedRef" placeholder="BKM-010" /></div>
-            <div><label>Jenis</label><select id="pedJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
-            <div><label>Nama Pedagang</label><input id="pedNama" required /></div>
-            <div><label>Keterangan</label><input id="pedKet" required /></div>
-            <div><label>Nominal (Rp)</label><input type="number" id="pedNom" min="1" required /></div>
-            <div><label>Status</label><select id="pedStatus"><option>Lunas</option><option>Belum Lunas</option></select></div>
-            <div class="actions">
-              <button type="submit" id="pedSubmitBtn" style="flex:1;">Simpan</button>
-              <button type="button" id="pedCancelBtn" class="secondary hidden" onclick="cancelEdit('pedagang')">Batal</button>
-            </div>
-          </form>
-        </div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 id="titleListPedagang" style="margin:0;">Daftar Transaksi - Pedagang</h3>
-            <div class="actions">
-              <button class="secondary sm" onclick="exportCSV('pedagang')">Export CSV</button>
-              <button class="navy sm" onclick="downloadPDF('pedagang')">Unduh PDF</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Jenis</th><th>Pedagang</th><th>Keterangan</th><th class="num">Nominal</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody id="pedBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 5: KAS -->
+      <!-- TAB: BUKU KAS UMUM (BKU) -->
       <section id="pane-kas" class="tab-pane hidden">
-        <div class="card admin-only">
-          <h3 id="titleFormKas">Input / Edit Data - Uang Pemasukan &amp; Pengeluaran</h3>
-          <div id="kasEditBanner" class="edit-banner hidden">Mode Edit Aktif</div>
-          <form id="kasForm" class="grid-form">
-            <div><label>Tanggal</label><input type="date" id="kasTgl" required /></div>
-            <div><label>No. Bukti</label><input id="kasRef" placeholder="BKM-2611-001" /></div>
-            <div><label>Kode Akun</label><input id="kasKode" placeholder="1 / 2 / 3 / 4 / 5" required /></div>
-            <div><label>Arus Kas</label><select id="kasJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
-            <div><label>Jenis Uang (Manual)</label><input id="kasKategori" required /></div>
-            <div><label>Uraian Transaksi</label><input id="kasKet" required /></div>
-            <div><label>Nominal (Rp)</label><input type="number" id="kasNom" min="1" required /></div>
-            <div class="actions">
-              <button type="submit" id="kasSubmitBtn" style="flex:1;">Simpan</button>
-              <button type="button" id="kasCancelBtn" class="secondary hidden" onclick="cancelEdit('kas')">Batal</button>
-            </div>
-          </form>
-        </div>
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 id="titleListKas" style="margin:0;">Buku Kas Umum (BKU)</h3>
+            <h3 id="titleListKas" style="margin:0;">Buku Kas Umum (BKU) - Rincian Transaksi</h3>
             <div class="actions">
-              <button class="secondary sm" onclick="exportCSV('kas')">Export CSV</button>
+              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('kas');">+ Input BKU</button>
+              <button class="excel sm" onclick="exportExcel('kas')">Unduh Excel</button>
               <button class="navy sm" onclick="downloadPDF('kas')">Unduh PDF</button>
             </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Kode</th><th>Jenis (Manual)</th><th>Uraian</th><th class="num">Debit</th><th class="num">Kredit</th><th class="num">Saldo</th><th>Aksi</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Kode</th><th>Pos Anggaran / Akun</th>
+                  <th>Uraian Transaksi</th><th class="num">Penerimaan (Debit)</th><th class="num">Pengeluaran (Kredit)</th><th class="num">Saldo Kas</th><th class="admin-only">Aksi</th>
+                </tr>
+              </thead>
               <tbody id="kasBody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- TAB 6: REKAP -->
+      <!-- TAB: REKAP AKUN & TAHUNAN -->
       <section id="pane-rekap" class="tab-pane hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <h3 style="margin:0;">Rekapitulasi Keuangan Berdasarkan Akun &amp; Grafik</h3>
-            <button class="navy sm" onclick="downloadPDF('rekap')">Unduh PDF</button>
+            <div class="actions">
+              <button class="excel sm" onclick="exportExcel('rekap')">Unduh Excel</button>
+              <button class="navy sm" onclick="downloadPDF('rekap')">Unduh PDF</button>
+            </div>
           </div>
           <div class="table-wrap" style="margin-bottom:14px;">
             <table>
-              <thead><tr><th>Kode</th><th>Pos / Jenis Akun</th><th>Jml Transaksi</th><th class="num">Penerimaan (Debit/Rp)</th><th class="num">Pengeluaran (Kredit/Rp)</th><th class="num">Saldo Bersih (Rp)</th><th class="num">Porsi (%) dari Total</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Kode</th><th>Pos Anggaran / Nama Akun</th><th>Kategori</th><th class="center">Jml Trx</th>
+                  <th class="num">Penerimaan (Debit/Rp)</th><th class="num">Pengeluaran (Kredit/Rp)</th><th class="num">Saldo Bersih (Rp)</th><th class="num">Porsi (%)</th>
+                </tr>
+              </thead>
               <tbody id="rekapBody"></tbody>
             </table>
           </div>
           <canvas id="chartRekap" class="chart" width="900" height="270"></canvas>
         </div>
         <div class="card">
-          <h3 style="margin:0 0 10px;">Monitoring Keuangan Bulanan (12 Bulan)</h3>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">Laporan Monitoring Keuangan Bendahara (Akun dalam 1 Tahun)</h3>
+            <select id="annualYearFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;">
+              <option value="2026">Tahun 2026</option>
+              <option value="2027">Tahun 2027</option>
+              <option value="all">Semua Tahun</option>
+            </select>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Akun / Folder</th><th class="num">Jan</th><th class="num">Feb</th><th class="num">Mar</th><th class="num">Apr</th>
+                  <th>Kode</th><th>Pos Anggaran / Nama Akun</th>
+                  <th class="num">Jan</th><th class="num">Feb</th><th class="num">Mar</th><th class="num">Apr</th>
                   <th class="num">Mei</th><th class="num">Jun</th><th class="num">Jul</th><th class="num">Agu</th>
-                  <th class="num">Sep</th><th class="num">Okt</th><th class="num">Nov</th><th class="num">Des</th><th class="num">Total</th>
+                  <th class="num">Sep</th><th class="num">Okt</th><th class="num">Nov</th><th class="num">Des</th><th class="num">TOTAL</th>
                 </tr>
               </thead>
               <tbody id="annualBody"></tbody>
@@ -391,8 +464,48 @@
         </div>
       </section>
 
-      <!-- TAB 7: PENGATURAN -->
-      <section id="pane-pengaturan" class="tab-pane hidden">
+      <!-- TAB: PAMSIMAS -->
+      <section id="pane-pamsimas" class="tab-pane hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 id="titleListPamsimas" style="margin:0;">Daftar Transaksi - Pengolahan Air PAMSIMAS</h3>
+            <div class="actions">
+              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('pamsimas');">+ Input PAMSIMAS</button>
+              <button class="excel sm" onclick="exportExcel('pamsimas')">Unduh Excel</button>
+              <button class="navy sm" onclick="downloadPDF('pamsimas')">Unduh PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Jenis</th><th>Uraian</th><th>Meter</th><th class="num">Nominal</th><th>Status</th><th class="admin-only">Aksi</th></tr></thead>
+              <tbody id="pamBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PEDAGANG -->
+      <section id="pane-pedagang" class="tab-pane hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 id="titleListPedagang" style="margin:0;">Daftar Transaksi - Pengolahan Pedagang</h3>
+            <div class="actions">
+              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('pedagang');">+ Input Pedagang</button>
+              <button class="excel sm" onclick="exportExcel('pedagang')">Unduh Excel</button>
+              <button class="navy sm" onclick="downloadPDF('pedagang')">Unduh PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Jenis</th><th>Pedagang</th><th>Keterangan</th><th class="num">Nominal</th><th>Status</th><th class="admin-only">Aksi</th></tr></thead>
+              <tbody id="pedBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PENGATURAN (KHUSUS ADMIN) -->
+      <section id="pane-pengaturan" class="tab-pane hidden admin-only">
         <div class="grid-3">
           <div class="card">
             <h3>Identitas, Logo &amp; Cloud Real-Time</h3>
@@ -407,14 +520,15 @@
           </div>
 
           <div class="card">
-            <h3 id="titleEditFolders">Edit Nama Folder &amp; Pengaturan</h3>
+            <h3 id="titleEditFolders">Edit Nama Folder</h3>
             <form id="setFolderForm">
               <div style="margin-bottom:6px;"><label>Dashboard</label><input id="fnDashboard" required /></div>
+              <div style="margin-bottom:6px;"><label>Input Laporan (1 Pintu)</label><input id="fnInput" required /></div>
               <div style="margin-bottom:6px;"><label>Iuran Bulanan per RT</label><input id="fnIuran" required /></div>
+              <div style="margin-bottom:6px;"><label>Buku Kas Umum (BKU)</label><input id="fnKas" required /></div>
+              <div style="margin-bottom:6px;"><label>Rekap Akun &amp; Tahunan</label><input id="fnRekap" required /></div>
               <div style="margin-bottom:6px;"><label>Air PAMSIMAS</label><input id="fnPamsimas" required /></div>
               <div style="margin-bottom:6px;"><label>Pedagang</label><input id="fnPedagang" required /></div>
-              <div style="margin-bottom:6px;"><label>Uang Masuk &amp; Keluar</label><input id="fnKas" required /></div>
-              <div style="margin-bottom:6px;"><label>Rekap &amp; Tahunan</label><input id="fnRekap" required /></div>
               <div style="margin-bottom:10px;"><label>Pengaturan</label><input id="fnPengaturan" required /></div>
               <div class="actions">
                 <button type="submit">Simpan Nama Folder</button>
@@ -446,17 +560,34 @@
   <div id="pdfStageWrap">
     <div id="pdfSheet" class="pdf-sheet">
       <div class="pdf-head">
-        <img id="pdfLogo" class="hidden" alt="Logo" />
-        <div>
-          <div id="pdfOrg" class="pdf-title"></div>
-          <div id="pdfAddr" class="pdf-sub"></div>
-          <div id="pdfDocTitle" class="pdf-doc"></div>
+        <div class="pdf-head-left">
+          <img id="pdfLogo" class="hidden" alt="Logo" />
+          <div>
+            <div id="pdfOrg" class="pdf-title"></div>
+            <div id="pdfAddr" class="pdf-sub"></div>
+            <div id="pdfDocTitle" class="pdf-doc"></div>
+          </div>
+        </div>
+        <div class="pdf-print-meta">
+          <div>Tanggal Cetak:</div>
+          <div id="pdfPrintMetaDate" style="font-weight:700;color:#0f172a;"></div>
         </div>
       </div>
       <div id="pdfBody" class="pdf-body"></div>
-      <div class="pdf-sign">
-  <div>Dilaporkan oleh,<br/>Bendahara<div class="pdf-sig-line" style="margin-top: 40px;">Asep Andri, S.T.</div></div>
-  <div>Diketahui &amp; Disetujui oleh,<br/>Ketua<div class="pdf-sig-line" style="margin-top: 40px;">Mahmud Safrudin, S.H.</div></div>
+      <div class="pdf-footer">
+        <div class="pdf-date-row">
+          <span id="pdfSignDate">Setu - Bekasi, -</span>
+        </div>
+        <div class="pdf-sign">
+          <div class="pdf-sign-col">
+            <div class="pdf-sign-label">Dilaporkan oleh,<br/><strong>Bendahara RW. 011</strong></div>
+            <div class="pdf-sig-line">Asep Andri, S.T.</div>
+          </div>
+          <div class="pdf-sign-col">
+            <div class="pdf-sign-label">Diketahui &amp; Disetujui oleh,<br/><strong>Ketua RW. 011</strong></div>
+            <div class="pdf-sig-line">Mahmud Safrudin, S.H.</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -466,25 +597,38 @@
   <script>
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbysQjSM1VUDE3iNUCj0Xp7mUVTsFQXRPL6Xh__Ql6i4WLMrMLfzPWnqmQsP4s4nZaJb/exec';
 
+    const AKUN_MAP = {
+      '1': 'Saldo Serah Terima Kas',
+      '2': 'Iuran Bulanan Warga',
+      '3': 'Pengelolaan Usaha RW. 11',
+      '4': 'Operasional & Kegiatan RW',
+      '5': 'Pembayaran Kewajiban RW',
+      '6': 'Cadangan Resiko Usaha RW. 11'
+    };
+
     const DEFAULT_FOLDERS = {
       dashboard: 'Dashboard',
-      iuran: 'Penerimaan Iuran Bulanan per RT',
-      pamsimas: 'Pengolahan Air PAMSIMAS',
-      pedagang: 'Pengolahan Pedagang',
-      kas: 'Uang Pemasukan & Pengeluaran',
+      input: '+ Input Laporan (1 Pintu)',
+      iuran: 'Iuran Bulanan per RT',
+      kas: 'Buku Kas Umum (BKU)',
       rekap: 'Rekap Akun & Tahunan',
+      pamsimas: 'Air PAMSIMAS',
+      pedagang: 'Pedagang',
       pengaturan: 'Pengaturan'
     };
 
     const KEYS = {
-      users: 'rw_sys_users_v11', profile: 'rw_sys_profile_v11', folders: 'rw_sys_folders_v11',
-      session: 'rw_sys_session_v11', iuran: 'rw_sys_iuran_v11', pamsimas: 'rw_sys_pamsimas_v11',
-      pedagang: 'rw_sys_pedagang_v11', kas: 'rw_sys_kas_v11', syncUrl: 'rw_sys_sync_url_v11',
-      updatedAt: 'rw_sys_updated_at_v11', lastSig: 'rw_sys_last_sig_v11'
+      users: 'rw_sys_users_v12', profile: 'rw_sys_profile_v12', folders: 'rw_sys_folders_v12',
+      session: 'rw_sys_session_v12', iuran: 'rw_sys_iuran_v12', pamsimas: 'rw_sys_pamsimas_v12',
+      pedagang: 'rw_sys_pedagang_v12', kas: 'rw_sys_kas_v12', syncUrl: 'rw_sys_sync_url_v12',
+      updatedAt: 'rw_sys_updated_at_v12', lastSig: 'rw_sys_last_sig_v12'
     };
 
-    const EDIT_IDS = { iuran: null, pamsimas: null, pedagang: null, kas: null };
+    let EDIT_STATE = { folder: null, id: null };
+    let deferredInstallPrompt = null;
+
     const fmtRp = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
+    const fmtTanggalIndo = (d = new Date()) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
     const getJSON = (k, fb) => { const raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : fb; };
     const setJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
@@ -492,20 +636,90 @@
       const t = document.getElementById('toast');
       t.textContent = msg; t.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    /* PWA / INSTAL 1 KLIK (HP & LAPTOP) */
+    function setupPwaInstall() {
+      const prof = getProfile();
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e3a5f"/><text x="96" y="114" text-anchor="middle" font-family="Arial,sans-serif" font-size="60" font-weight="bold" fill="#ffffff">RW11</text></svg>`;
+      const iconUrl = prof.logo && prof.logo.startsWith('data:image') ? prof.logo : ('data:image/svg+xml,' + encodeURIComponent(iconSvg));
+      const manifest = {
+        name: prof.nama || 'Sistem Laporan Keuangan RW. 011',
+        short_name: 'Keuangan RW 011',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#f1f5f9',
+        theme_color: '#1e3a5f',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/png' }, { src: iconUrl, sizes: '512x512', type: 'image/png' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const mLink = document.getElementById('manifestLink');
+      if (mLink) mLink.href = URL.createObjectURL(blob);
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        const swCode = `
+          const CACHE = 'rw011-pwa-v1';
+          self.addEventListener('install', e => { self.skipWaiting(); });
+          self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+          self.addEventListener('fetch', e => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('loginInstallBtn')?.classList.remove('hidden');
+      document.getElementById('appInstallBtn')?.classList.remove('hidden');
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice?.outcome === 'accepted') showToast('Aplikasi berhasil dipasang.');
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIos) {
+        alert('Di iPhone/iPad (Safari): tap tombol Bagikan (kotak panah atas) lalu pilih "Tambah ke Layar Utama".');
+      } else {
+        alert('Untuk memasang di HP/Laptop: buka menu browser (⋮) lalu pilih "Instal Aplikasi" / "Tambah ke Layar Utama". Pastikan halaman dibuka lewat HTTPS atau GitHub Pages.');
+      }
+    }
+
+    /* LOGIN ROLE & PASSWORD EYE */
+    function selectLoginRole(role, btn) {
+      document.getElementById('username').value = role;
+      document.querySelectorAll('.role-chip').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('password');
+      const icon = document.getElementById('eyeIcon');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (icon) {
+        icon.innerHTML = show
+          ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+          : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+      }
     }
 
     function applyLogoElements(logoSrc) {
       const hasLogo = typeof logoSrc === 'string' && logoSrc.trim().length > 0;
       const favicon = document.getElementById('favicon');
       if (favicon) {
-        if (hasLogo) {
-          favicon.type = logoSrc.startsWith('data:image/svg+xml') ? 'image/svg+xml' : 'image/png';
-          favicon.href = logoSrc;
-        } else {
-          favicon.removeAttribute('type');
-          favicon.href = 'data:,';
-        }
+        if (hasLogo) { favicon.type = logoSrc.startsWith('data:image/svg+xml') ? 'image/svg+xml' : 'image/png'; favicon.href = logoSrc; }
+        else { favicon.removeAttribute('type'); favicon.href = 'data:,'; }
       }
       ['loginLogo', 'appLogo', 'pdfLogo'].forEach(id => {
         const el = document.getElementById(id);
@@ -522,19 +736,15 @@
           const img = new Image();
           img.onload = () => {
             const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
-            const w = Math.max(1, Math.round((img.width || maxSize) * scale));
-            const h = Math.max(1, Math.round((img.height || maxSize) * scale));
             const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+            canvas.width = Math.max(1, Math.round((img.width || maxSize) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxSize) * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/jpeg', 0.82));
           };
-          img.onerror = reject;
-          img.src = reader.result;
+          img.onerror = reject; img.src = reader.result;
         };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+        reader.onerror = reject; reader.readAsDataURL(file);
       });
     }
 
@@ -544,17 +754,58 @@
           { id: 101, periode: '2026-11', rt: 'RT 01', kk: 144, sec: 1841563, sam: 2160000, pos: 144000, kas: 66437, setor: 4212000, ket: '22/11/2026' },
           { id: 102, periode: '2026-11', rt: 'RT 02', kk: 110, sec: 1406750, sam: 1650000, pos: 110000, kas: 50750, setor: 3217500, ket: '15/11/2026' },
           { id: 103, periode: '2026-11', rt: 'RT 03', kk: 170, sec: 2174067, sam: 2550000, pos: 170000, kas: 78433, setor: 4972500, ket: '25/11/2026' },
-          { id: 104, periode: '2026-11', rt: 'RT 04', kk: 75,  sec: 959347,  sam: 1125000, pos: 75000,  kas: 34603, setor: 2193750, ket: '24/11/2026' },
+          { id: 104, periode: '2026-11', rt: 'RT 04', kk: 75,  sec: 959147,  sam: 1125000, pos: 75000,  kas: 34603, setor: 2193750, ket: '24/11/2026' },
           { id: 105, periode: '2026-11', rt: 'RT 05', kk: 64,  sec: 818473,  sam: 960000,  pos: 64000,  kas: 29527, setor: 1872000, ket: '25/11/2026' }
         ]);
       }
-      if (!localStorage.getItem(KEYS.pamsimas)) setJSON(KEYS.pamsimas, []);
-      if (!localStorage.getItem(KEYS.pedagang)) setJSON(KEYS.pedagang, []);
-      if (!localStorage.getItem(KEYS.kas)) setJSON(KEYS.kas, []);
+      if (!localStorage.getItem(KEYS.kas)) {
+        setJSON(KEYS.kas, [
+          { id: 201, tgl: '2026-11-07', ref: 'BKK-2611-001', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Konsumsi rapat koordinasi pengurus RW 011', nominal: 49000 },
+          { id: 202, tgl: '2026-11-07', ref: 'BKK-2611-002', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Fotokopi notulen rapat pengurus RW 011', nominal: 9000 },
+          { id: 203, tgl: '2026-11-11', ref: 'BKM-2611-001', kode: '1', jenis: 'masuk', kategori: 'Saldo Serah Terima Kas', ket: 'Saldo akhir serah terima pengurus RW 011 lama', nominal: 2000000 },
+          { id: 204, tgl: '2026-11-13', ref: 'BKK-2611-003', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Dukungan operasional kegiatan Posyandu', nominal: 500000 },
+          { id: 205, tgl: '2026-11-13', ref: 'BKK-2611-004', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Dukungan partisipasi acara Desa Ciledug', nominal: 500000 },
+          { id: 206, tgl: '2026-11-14', ref: 'BKK-2611-005', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Kegiatan Rapat K3 semua RW. 11', nominal: 100000 },
+          { id: 207, tgl: '2026-11-15', ref: 'BKM-2611-002', kode: '2', jenis: 'masuk', kategori: 'Iuran Bulanan Warga', ket: 'Setoran iuran RT 02 (110 KK x Rp 29.250)', nominal: 3217500 },
+          { id: 208, tgl: '2026-11-21', ref: 'BKM-2611-003', kode: '1', jenis: 'masuk', kategori: 'Saldo Serah Terima Kas', ket: 'Saldo akhir serah terima pengurus pamsimas 1', nominal: 24495478 },
+          { id: 209, tgl: '2026-11-21', ref: 'BKM-2611-004', kode: '1', jenis: 'masuk', kategori: 'Saldo Serah Terima Kas', ket: 'Saldo akhir serah terima pengurus pamsimas 2', nominal: 16870248 },
+          { id: 210, tgl: '2026-11-21', ref: 'BKK-2611-006', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Kegiatan Pembangunan Lingkungan (Gerbang depan)', nominal: 2000000 },
+          { id: 211, tgl: '2026-11-21', ref: 'BKK-2611-007', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Dukungan partisipasi operasional DKM (Masjid Al Barokah)', nominal: 500000 },
+          { id: 212, tgl: '2026-11-21', ref: 'BKK-2611-008', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Konsumsi rapat koordinasi closing & serah terima pamsimas', nominal: 90000 },
+          { id: 213, tgl: '2026-11-21', ref: 'BKK-2611-009', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Pembelian kebutuhan pamsimas (15pcs Meteran air)', nominal: 1500000 },
+          { id: 214, tgl: '2026-11-21', ref: 'BKM-2611-005', kode: '3', jenis: 'masuk', kategori: 'Pengelolaan Usaha RW. 11', ket: 'Hasil pengelolaan air pamsimas (1 & 2) bulan november 2026', nominal: 5877000 },
+          { id: 215, tgl: '2026-11-22', ref: 'BKM-2611-006', kode: '2', jenis: 'masuk', kategori: 'Iuran Bulanan Warga', ket: 'Setoran iuran RT 01 (144 KK x Rp 29.250)', nominal: 4212000 },
+          { id: 216, tgl: '2026-11-24', ref: 'BKM-2611-007', kode: '2', jenis: 'masuk', kategori: 'Iuran Bulanan Warga', ket: 'Setoran iuran RT 04 (75 KK x Rp 29.250)', nominal: 2193750 },
+          { id: 217, tgl: '2026-11-25', ref: 'BKM-2611-008', kode: '2', jenis: 'masuk', kategori: 'Iuran Bulanan Warga', ket: 'Setoran iuran RT 03 (170 KK x Rp 29.250)', nominal: 4972500 },
+          { id: 218, tgl: '2026-11-25', ref: 'BKM-2611-009', kode: '2', jenis: 'masuk', kategori: 'Iuran Bulanan Warga', ket: 'Setoran iuran RT 05 (64 KK x Rp 29.250)', nominal: 1872000 },
+          { id: 219, tgl: '2026-11-26', ref: 'BKK-2611-010', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Kegiatan Pembangunan Lingkungan (Gerbang depan)', nominal: 1090000 },
+          { id: 220, tgl: '2026-11-28', ref: 'BKK-2611-011', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Kegiatan pendampingan program kerja desa untuk RW. 11', nominal: 231000 },
+          { id: 221, tgl: '2026-11-28', ref: 'BKK-2611-012', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Kegiatan Pembangunan Lingkungan (Gerbang depan)', nominal: 4305000 },
+          { id: 222, tgl: '2026-11-30', ref: 'BKM-2611-010', kode: '3', jenis: 'masuk', kategori: 'Pengelolaan Usaha RW. 11', ket: 'Hasil pengelolaan pedagang luar bulan november 2026', nominal: 4250000 },
+          { id: 223, tgl: '2026-11-30', ref: 'BKM-2611-011', kode: '3', jenis: 'masuk', kategori: 'Pengelolaan Usaha RW. 11', ket: 'Hasil pengelolaan pedagang dalam bulan november 2026', nominal: 1000000 },
+          { id: 224, tgl: '2026-11-30', ref: 'BKK-2611-013', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Pembayaran petugas kebersihan (563 warga x 15.000)', nominal: 8445000 },
+          { id: 225, tgl: '2026-11-30', ref: 'BKK-2611-014', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Pembayaran petugas keamanan (1,2jt x 6)', nominal: 7200000 },
+          { id: 226, tgl: '2026-11-30', ref: 'BKK-2611-015', kode: '6', jenis: 'keluar', kategori: 'Cadangan Resiko Usaha RW. 11', ket: 'Anggaran kebutuhan darurat Pamsimas', nominal: 1500000 },
+          { id: 227, tgl: '2026-12-02', ref: 'BKK-2612-01', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Dukungan operasional kegiatan Posyandu', nominal: 500000 },
+          { id: 228, tgl: '2026-12-03', ref: 'BKK-2612-02', kode: '4', jenis: 'keluar', kategori: 'Operasional & Kegiatan RW', ket: 'Kegiatan Pembangunan Lingkungan (Gerbang depan)', nominal: 1579500 },
+          { id: 229, tgl: '2026-12-10', ref: 'BKK-2612-03', kode: '5', jenis: 'keluar', kategori: 'Pembayaran Kewajiban RW', ket: 'Dukungan partisipasi operasional DKM (Masjid Al Barokah)', nominal: 500000 }
+        ]);
+      }
+      if (!localStorage.getItem(KEYS.pamsimas)) {
+        setJSON(KEYS.pamsimas, [
+          { id: 301, tgl: '2026-11-21', ref: 'BKM-2611-005', jenis: 'masuk', nama: 'Hasil pengelolaan air pamsimas (1 & 2) November 2026', awal: 0, akhir: 0, tarif: 5877000, pakai: 0, nominal: 5877000, status: 'Lunas' }
+        ]);
+      }
+      if (!localStorage.getItem(KEYS.pedagang)) {
+        setJSON(KEYS.pedagang, [
+          { id: 401, tgl: '2026-11-30', ref: 'BKM-2611-010', jenis: 'masuk', nama: 'Pedagang Luar', ket: 'Hasil pengelolaan pedagang luar bulan November 2026', nominal: 4250000, status: 'Lunas' },
+          { id: 402, tgl: '2026-11-30', ref: 'BKM-2611-011', jenis: 'masuk', nama: 'Pedagang Dalam', ket: 'Hasil pengelolaan pedagang dalam bulan November 2026', nominal: 1000000, status: 'Lunas' }
+        ]);
+      }
     }
 
     function getUsers() { return getJSON(KEYS.users, { bendahara: { pass: 'rt123', role: 'admin', label: 'Bendahara (Admin)' }, ketuart: { pass: 'rt123', role: 'viewer', label: 'Ketua (Lihat Saja)' } }); }
-    function getProfile() { return getJSON(KEYS.profile, { nama: 'Sistem Laporan Keuangan RW', alamat: 'Desa Ciledug, Kec. Setu, Kab. Bekasi', logo: '' }); }
+    function getProfile() { return getJSON(KEYS.profile, { nama: 'RW. 011 Perum Mustika Gandaria', alamat: 'Desa Ciledug, Kec. Setu, Kab. Bekasi', logo: '' }); }
     function getFolders() { return { ...DEFAULT_FOLDERS, ...getJSON(KEYS.folders, DEFAULT_FOLDERS) }; }
     function getSyncUrl() { return (localStorage.getItem(KEYS.syncUrl) || DEFAULT_SYNC_URL).trim(); }
 
@@ -584,12 +835,11 @@
       if (Array.isArray(data.pamsimas)) setJSON(KEYS.pamsimas, data.pamsimas);
       if (Array.isArray(data.pedagang)) setJSON(KEYS.pedagang, data.pedagang);
       if (Array.isArray(data.kas)) setJSON(KEYS.kas, data.kas);
-      const ts = Number(data.updatedAt || Date.now());
-      localStorage.setItem(KEYS.updatedAt, String(ts));
+      localStorage.setItem(KEYS.updatedAt, String(Number(data.updatedAt || Date.now())));
       localStorage.setItem(KEYS.lastSig, snapshotSig(data));
       applyBrandAndFolders();
       renderAll();
-      if (notify) showToast('Data, logo & folder tersinkronisasi.');
+      if (notify) showToast('Data tersinkronisasi.');
     }
 
     async function pushToCloud() {
@@ -602,13 +852,7 @@
       if (!url) return;
       const pill = document.getElementById('syncStatus');
       try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          cache: 'no-store',
-          redirect: 'follow',
-          body: JSON.stringify({ action: 'save', force: true, payload: snap })
-        });
+        await fetch(url, { method: 'POST', mode: 'no-cors', cache: 'no-store', redirect: 'follow', body: JSON.stringify({ action: 'save', force: true, payload: snap }) });
         pill.textContent = 'Live Sync'; pill.className = 'sync-pill live';
       } catch {
         pill.textContent = 'Sync Gagal'; pill.className = 'sync-pill err';
@@ -625,23 +869,19 @@
         const remote = json?.payload || json;
         if (!remote) { pill.textContent = 'Live Sync'; pill.className = 'sync-pill live'; return; }
         const remoteSig = snapshotSig(remote);
-        const localSig = localStorage.getItem(KEYS.lastSig) || '';
-        const localTs = Number(localStorage.getItem(KEYS.updatedAt) || 0);
-        const remoteTs = Number(remote.updatedAt || 0);
-        if (remoteSig !== localSig || remoteTs > localTs) {
+        if (remoteSig !== (localStorage.getItem(KEYS.lastSig) || '') || Number(remote.updatedAt || 0) > Number(localStorage.getItem(KEYS.updatedAt) || 0)) {
           applySnapshot(remote, notify);
         } else if (notify) showToast('Data sudah terbaru.');
         pill.textContent = 'Live Sync'; pill.className = 'sync-pill live';
       } catch {
-        pill.textContent = 'Offline/Err'; pill.className = 'sync-pill err';
+        pill.textContent = 'Offline/Lokal'; pill.className = 'sync-pill err';
       }
     }
 
     function applyBrandAndFolders() {
       const p = getProfile();
-      const logo = p.logo || '';
       document.title = p.nama || 'Sistem Laporan Keuangan RW';
-      applyLogoElements(logo);
+      applyLogoElements(p.logo || '');
       ['loginTitle', 'appTitle', 'pdfOrg'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.nama; });
       ['loginAddr', 'appAddr', 'pdfAddr'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.alamat; });
 
@@ -652,24 +892,13 @@
 
       const f = getFolders();
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => { if (f[btn.dataset.tab]) btn.textContent = f[btn.dataset.tab]; });
-      document.getElementById('titleFormIuran').textContent = `Input / Edit Data - ${f.iuran}`;
       document.getElementById('titleListIuran').textContent = `Kontrol - ${f.iuran}`;
-      document.getElementById('titleFormPamsimas').textContent = `Input / Edit Data - ${f.pamsimas}`;
       document.getElementById('titleListPamsimas').textContent = `Daftar Transaksi - ${f.pamsimas}`;
-      document.getElementById('titleFormPedagang').textContent = `Input / Edit Data - ${f.pedagang}`;
       document.getElementById('titleListPedagang').textContent = `Daftar Transaksi - ${f.pedagang}`;
-      document.getElementById('titleFormKas').textContent = `Input / Edit Data - ${f.kas}`;
-      document.getElementById('titleListKas').textContent = `Buku Kas Umum (BKU) - ${f.kas}`;
-      document.getElementById('titleEditFolders').textContent = `Edit Nama Folder & ${f.pengaturan}`;
+      document.getElementById('titleListKas').textContent = `${f.kas} - Rincian Transaksi`;
 
-      const folderMap = [
-        ['fnDashboard', f.dashboard], ['fnIuran', f.iuran], ['fnPamsimas', f.pamsimas],
-        ['fnPedagang', f.pedagang], ['fnKas', f.kas], ['fnRekap', f.rekap], ['fnPengaturan', f.pengaturan]
-      ];
-      folderMap.forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        if (el && document.activeElement !== el) el.value = val;
-      });
+      const map = [['fnDashboard',f.dashboard],['fnInput',f.input],['fnIuran',f.iuran],['fnKas',f.kas],['fnRekap',f.rekap],['fnPamsimas',f.pamsimas],['fnPedagang',f.pedagang],['fnPengaturan',f.pengaturan]];
+      map.forEach(([id, val]) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = val; });
     }
 
     document.getElementById('loginForm').addEventListener('submit', (e) => {
@@ -681,11 +910,24 @@
         sessionStorage.setItem(KEYS.session, JSON.stringify({ user: u, ...users[u] }));
         document.getElementById('loginError').textContent = '';
         initApp();
-      } else document.getElementById('loginError').textContent = 'Username atau password salah.';
+      } else document.getElementById('loginError').textContent = 'Kata sandi salah.';
     });
 
-    function logout() { sessionStorage.removeItem(KEYS.session); document.getElementById('appView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); }
+    function logout() {
+      sessionStorage.removeItem(KEYS.session);
+      document.getElementById('password').value = '';
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
     function openTab(name, btn) {
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      const isAdmin = sess?.role === 'admin';
+      if ((name === 'pengaturan' || name === 'input') && !isAdmin) {
+        showToast('Akun Ketua hanya dapat melihat dan mengunduh laporan.');
+        name = 'dashboard';
+        btn = document.querySelector('[data-tab="dashboard"]');
+      }
       document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
       document.getElementById('pane-' + name).classList.remove('hidden');
@@ -693,110 +935,199 @@
       renderAll();
     }
 
-    function initApp() {
-      seedSampleIfEmpty(); applyBrandAndFolders();
-      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
-      if (!sess) return;
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('appView').classList.remove('hidden');
-      document.getElementById('userInfo').textContent = sess.label;
-      const isAdmin = sess.role === 'admin';
-      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
-      document.getElementById('tabPengaturan').classList.toggle('hidden', !isAdmin);
-      const today = new Date().toISOString().slice(0, 10);
-      document.getElementById('iuranPeriode').value = '2026-11';
-      ['pamTgl', 'pedTgl', 'kasTgl'].forEach(id => { document.getElementById(id).value = today; });
-      renderAll();
-      pullFromCloud(false);
+    /* MASTER FORM (1 PINTU) */
+    function setMasterTarget(target) {
+      document.getElementById('masterTarget').value = target;
+      switchMasterForm();
     }
 
-    function cancelEdit(folder) {
-      EDIT_IDS[folder] = null;
-      const map = {
-        iuran:    { form: 'iuranForm', btn: 'iuranSubmitBtn', cancel: 'iuranCancelBtn', banner: 'iuranEditBanner' },
-        pamsimas: { form: 'pamForm',   btn: 'pamSubmitBtn',   cancel: 'pamCancelBtn',   banner: 'pamEditBanner',   tgl: 'pamTgl' },
-        pedagang: { form: 'pedForm',   btn: 'pedSubmitBtn',   cancel: 'pedCancelBtn',   banner: 'pedEditBanner',   tgl: 'pedTgl' },
-        kas:      { form: 'kasForm',   btn: 'kasSubmitBtn',   cancel: 'kasCancelBtn',   banner: 'kasEditBanner',   tgl: 'kasTgl' }
-      }[folder];
-      document.getElementById(map.form).reset();
-      if (folder === 'iuran') document.getElementById('iuranPeriode').value = document.getElementById('iuranFilter').value || '2026-11';
-      else document.getElementById(map.tgl).value = new Date().toISOString().slice(0, 10);
-      document.getElementById(map.btn).textContent = 'Simpan';
-      document.getElementById(map.cancel).classList.add('hidden');
-      document.getElementById(map.banner).classList.add('hidden');
+    function switchMasterForm() {
+      const target = document.getElementById('masterTarget').value;
+      document.querySelectorAll('.master-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('fields-' + target).classList.remove('hidden');
+      document.getElementById('wrapAutoSyncBku').classList.toggle('hidden', target === 'kas');
+      if (target === 'kas') syncPosFromKode();
+      if (target === 'iuran') calcIuranMaster();
+      if (target === 'pamsimas') calcPamMaster();
+    }
+
+    function syncPosFromKode() {
+      const kode = document.getElementById('mKasKode').value;
+      if (AKUN_MAP[kode]) document.getElementById('mKasKategori').value = AKUN_MAP[kode];
+      if (['1', '2', '3'].includes(kode)) document.getElementById('mKasJenis').value = 'masuk';
+      else if (['4', '5', '6'].includes(kode)) document.getElementById('mKasJenis').value = 'keluar';
+    }
+
+    function calcIuranMaster() {
+      const sec = +document.getElementById('mIurSec').value || 0;
+      const sam = +document.getElementById('mIurSam').value || 0;
+      const pos = +document.getElementById('mIurPos').value || 0;
+      const kas = +document.getElementById('mIurKas').value || 0;
+      const setor = +document.getElementById('mIurSetor').value || 0;
+      const total = sec + sam + pos + kas;
+      const sisa = total - setor;
+      document.getElementById('mIurTagihan').value = total;
+      document.getElementById('mIurSisa').value = sisa > 0 ? sisa : 0;
+      document.getElementById('mIurStatusPreview').value = (total > 0 && sisa <= 0) ? 'LUNAS' : 'BELUM LUNAS';
+    }
+
+    function calcPamMaster() {
+      const awal = +document.getElementById('mPamAwal').value || 0;
+      const akhir = +document.getElementById('mPamAkhir').value || 0;
+      const tarif = +document.getElementById('mPamTarif').value || 0;
+      const pakai = Math.max(0, akhir - awal);
+      document.getElementById('mPamTotal').value = pakai > 0 ? pakai * tarif : tarif;
+    }
+
+    function cancelMasterEdit() {
+      EDIT_STATE = { folder: null, id: null };
+      document.getElementById('masterForm').reset();
+      const today = new Date().toISOString().slice(0, 10);
+      ['mKasTgl','mPamTgl','mPedTgl'].forEach(id => document.getElementById(id).value = today);
+      document.getElementById('mIurPeriode').value = '2026-11';
+      document.getElementById('masterSubmitBtn').textContent = 'Simpan Laporan';
+      document.getElementById('masterCancelBtn').classList.add('hidden');
+      document.getElementById('masterEditBanner').classList.add('hidden');
+      document.getElementById('masterTarget').disabled = false;
+      switchMasterForm();
     }
 
     function startEdit(folder, id) {
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
       const item = getJSON(KEYS[folder], []).find(x => x.id === id);
       if (!item) return;
-      EDIT_IDS[folder] = id;
-      if (folder === 'iuran') {
-        ['iuranPeriode','iuranRt','iuranKk','iuranSec','iuranSam','iuranPos','iuranKas','iuranSetor','iuranKet'].forEach((k,i)=>{
-          const vals=[item.periode,item.rt,item.kk,item.sec,item.sam,item.pos,item.kas,item.setor,item.ket||''];
-          document.getElementById(k).value = vals[i];
-        });
-        document.getElementById('iuranSubmitBtn').textContent='Update'; document.getElementById('iuranCancelBtn').classList.remove('hidden'); document.getElementById('iuranEditBanner').classList.remove('hidden');
+      EDIT_STATE = { folder, id };
+      openTab('input', document.querySelector('[data-tab=input]'));
+      document.getElementById('masterTarget').value = folder;
+      document.getElementById('masterTarget').disabled = true;
+      switchMasterForm();
+      document.getElementById('masterSubmitBtn').textContent = 'Update Laporan';
+      document.getElementById('masterCancelBtn').classList.remove('hidden');
+      document.getElementById('masterEditBanner').classList.remove('hidden');
+
+      if (folder === 'kas') {
+        document.getElementById('mKasTgl').value = item.tgl;
+        document.getElementById('mKasRef').value = item.ref === '-' ? '' : item.ref;
+        document.getElementById('mKasKode').value = item.kode || '4';
+        document.getElementById('mKasJenis').value = item.jenis;
+        document.getElementById('mKasKategori').value = item.kategori;
+        document.getElementById('mKasKet').value = item.ket;
+        document.getElementById('mKasNom').value = item.nominal;
+      } else if (folder === 'iuran') {
+        document.getElementById('mIurPeriode').value = item.periode;
+        document.getElementById('mIurRt').value = item.rt;
+        document.getElementById('mIurKk').value = item.kk;
+        document.getElementById('mIurSec').value = item.sec;
+        document.getElementById('mIurSam').value = item.sam;
+        document.getElementById('mIurPos').value = item.pos;
+        document.getElementById('mIurKas').value = item.kas;
+        document.getElementById('mIurSetor').value = item.setor;
+        document.getElementById('mIurKet').value = item.ket === '-' ? '' : item.ket;
+        calcIuranMaster();
       } else if (folder === 'pamsimas') {
-        document.getElementById('pamTgl').value=item.tgl; document.getElementById('pamRef').value=item.ref==='-'?'':item.ref; document.getElementById('pamJenis').value=item.jenis;
-        document.getElementById('pamNama').value=item.nama; document.getElementById('pamAwal').value=item.awal??0; document.getElementById('pamAkhir').value=item.akhir??(item.pakai||0);
-        document.getElementById('pamTarif').value=item.tarif??item.nominal; document.getElementById('pamStatus').value=item.status||'Lunas';
-        document.getElementById('pamSubmitBtn').textContent='Update'; document.getElementById('pamCancelBtn').classList.remove('hidden'); document.getElementById('pamEditBanner').classList.remove('hidden');
+        document.getElementById('mPamTgl').value = item.tgl;
+        document.getElementById('mPamRef').value = item.ref === '-' ? '' : item.ref;
+        document.getElementById('mPamJenis').value = item.jenis;
+        document.getElementById('mPamNama').value = item.nama;
+        document.getElementById('mPamAwal').value = item.awal || 0;
+        document.getElementById('mPamAkhir').value = item.akhir || 0;
+        document.getElementById('mPamTarif').value = item.tarif || item.nominal;
+        document.getElementById('mPamStatus').value = item.status || 'Lunas';
+        calcPamMaster();
       } else if (folder === 'pedagang') {
-        document.getElementById('pedTgl').value=item.tgl; document.getElementById('pedRef').value=item.ref==='-'?'':item.ref; document.getElementById('pedJenis').value=item.jenis;
-        document.getElementById('pedNama').value=item.nama; document.getElementById('pedKet').value=item.ket; document.getElementById('pedNom').value=item.nominal; document.getElementById('pedStatus').value=item.status||'Lunas';
-        document.getElementById('pedSubmitBtn').textContent='Update'; document.getElementById('pedCancelBtn').classList.remove('hidden'); document.getElementById('pedEditBanner').classList.remove('hidden');
-      } else if (folder === 'kas') {
-        document.getElementById('kasTgl').value=item.tgl; document.getElementById('kasRef').value=item.ref==='-'?'':item.ref; document.getElementById('kasKode').value=item.kode==='-'?'':item.kode;
-        document.getElementById('kasJenis').value=item.jenis; document.getElementById('kasKategori').value=item.kategori; document.getElementById('kasKet').value=item.ket; document.getElementById('kasNom').value=item.nominal;
-        document.getElementById('kasSubmitBtn').textContent='Update'; document.getElementById('kasCancelBtn').classList.remove('hidden'); document.getElementById('kasEditBanner').classList.remove('hidden');
+        document.getElementById('mPedTgl').value = item.tgl;
+        document.getElementById('mPedRef').value = item.ref === '-' ? '' : item.ref;
+        document.getElementById('mPedJenis').value = item.jenis;
+        document.getElementById('mPedNama').value = item.nama;
+        document.getElementById('mPedKet').value = item.ket;
+        document.getElementById('mPedNom').value = item.nominal;
+        document.getElementById('mPedStatus').value = item.status || 'Lunas';
       }
     }
 
-    document.getElementById('iuranForm').addEventListener('submit', (e) => {
+    document.getElementById('masterForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const payload = { id: EDIT_IDS.iuran||Date.now(), periode: document.getElementById('iuranPeriode').value, rt: document.getElementById('iuranRt').value.trim(),
-        kk: +document.getElementById('iuranKk').value||0, sec: +document.getElementById('iuranSec').value||0, sam: +document.getElementById('iuranSam').value||0,
-        pos: +document.getElementById('iuranPos').value||0, kas: +document.getElementById('iuranKas').value||0, setor: +document.getElementById('iuranSetor').value||0,
-        ket: document.getElementById('iuranKet').value.trim()||'-' };
-      const list = getJSON(KEYS.iuran, []);
-      setJSON(KEYS.iuran, EDIT_IDS.iuran ? list.map(x=>x.id===EDIT_IDS.iuran?payload:x) : [...list, payload]);
-      cancelEdit('iuran'); renderAll(); pushToCloud(); showToast('Tersimpan & sync.');
-    });
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      const target = EDIT_STATE.folder || document.getElementById('masterTarget').value;
+      const isEdit = EDIT_STATE.id !== null;
+      const autoBku = !isEdit && document.getElementById('masterAutoBku').checked;
+      const newId = isEdit ? EDIT_STATE.id : Date.now();
 
-    document.getElementById('pamForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const awal=+document.getElementById('pamAwal').value||0, akhir=+document.getElementById('pamAkhir').value||0, tarif=+document.getElementById('pamTarif').value||0;
-      const pakai=Math.max(0, akhir-awal);
-      const payload={ id:EDIT_IDS.pamsimas||Date.now(), tgl:document.getElementById('pamTgl').value, ref:document.getElementById('pamRef').value.trim()||'-',
-        jenis:document.getElementById('pamJenis').value, nama:document.getElementById('pamNama').value.trim(), awal, akhir, tarif, pakai,
-        nominal:pakai>0?pakai*tarif:tarif, status:document.getElementById('pamStatus').value };
-      const list=getJSON(KEYS.pamsimas,[]);
-      setJSON(KEYS.pamsimas, EDIT_IDS.pamsimas ? list.map(x=>x.id===EDIT_IDS.pamsimas?payload:x) : [...list, payload]);
-      cancelEdit('pamsimas'); renderAll(); pushToCloud(); showToast('Tersimpan & sync.');
-    });
+      if (target === 'kas') {
+        const nom = +document.getElementById('mKasNom').value || 0;
+        if (!nom) return alert('Nominal harus lebih dari 0.');
+        const payload = {
+          id: newId, tgl: document.getElementById('mKasTgl').value, ref: document.getElementById('mKasRef').value.trim() || '-',
+          kode: document.getElementById('mKasKode').value, jenis: document.getElementById('mKasJenis').value,
+          kategori: document.getElementById('mKasKategori').value.trim() || AKUN_MAP[document.getElementById('mKasKode').value],
+          ket: document.getElementById('mKasKet').value.trim() || '-', nominal: nom
+        };
+        const list = getJSON(KEYS.kas, []);
+        setJSON(KEYS.kas, isEdit ? list.map(x => x.id === newId ? payload : x) : [...list, payload]);
+      } else if (target === 'iuran') {
+        const rt = document.getElementById('mIurRt').value.trim();
+        if (!rt) return alert('Nama RT wajib diisi.');
+        const payload = {
+          id: newId, periode: document.getElementById('mIurPeriode').value, rt,
+          kk: +document.getElementById('mIurKk').value || 0, sec: +document.getElementById('mIurSec').value || 0,
+          sam: +document.getElementById('mIurSam').value || 0, pos: +document.getElementById('mIurPos').value || 0,
+          kas: +document.getElementById('mIurKas').value || 0, setor: +document.getElementById('mIurSetor').value || 0,
+          ket: document.getElementById('mIurKet').value.trim() || '-'
+        };
+        const list = getJSON(KEYS.iuran, []);
+        setJSON(KEYS.iuran, isEdit ? list.map(x => x.id === newId ? payload : x) : [...list, payload]);
+        if (autoBku && payload.setor > 0) {
+          const kasList = getJSON(KEYS.kas, []);
+          kasList.push({
+            id: Date.now() + 1, tgl: (payload.periode || '2026-11') + '-25', ref: 'BKM-IUR-' + rt.replace(/\s+/g,''),
+            kode: '2', jenis: 'masuk', kategori: 'Iuran Bulanan Warga',
+            ket: `Setoran iuran ${rt} (${payload.kk} KK)`, nominal: payload.setor
+          });
+          setJSON(KEYS.kas, kasList);
+        }
+      } else if (target === 'pamsimas') {
+        const awal = +document.getElementById('mPamAwal').value || 0, akhir = +document.getElementById('mPamAkhir').value || 0, tarif = +document.getElementById('mPamTarif').value || 0;
+        const pakai = Math.max(0, akhir - awal), nom = pakai > 0 ? pakai * tarif : tarif;
+        if (!nom) return alert('Nominal harus lebih dari 0.');
+        const payload = {
+          id: newId, tgl: document.getElementById('mPamTgl').value, ref: document.getElementById('mPamRef').value.trim() || '-',
+          jenis: document.getElementById('mPamJenis').value, nama: document.getElementById('mPamNama').value.trim(),
+          awal, akhir, tarif, pakai, nominal: nom, status: document.getElementById('mPamStatus').value
+        };
+        const list = getJSON(KEYS.pamsimas, []);
+        setJSON(KEYS.pamsimas, isEdit ? list.map(x => x.id === newId ? payload : x) : [...list, payload]);
+        if (autoBku && payload.status === 'Lunas') {
+          const kasList = getJSON(KEYS.kas, []);
+          kasList.push({ id: Date.now() + 1, tgl: payload.tgl, ref: payload.ref, kode: payload.jenis === 'masuk' ? '3' : '5', jenis: payload.jenis, kategori: payload.jenis === 'masuk' ? 'Pengelolaan Usaha RW. 11' : 'Pembayaran Kewajiban RW', ket: `PAMSIMAS: ${payload.nama}`, nominal: nom });
+          setJSON(KEYS.kas, kasList);
+        }
+      } else if (target === 'pedagang') {
+        const nom = +document.getElementById('mPedNom').value || 0;
+        if (!nom) return alert('Nominal harus lebih dari 0.');
+        const payload = {
+          id: newId, tgl: document.getElementById('mPedTgl').value, ref: document.getElementById('mPedRef').value.trim() || '-',
+          jenis: document.getElementById('mPedJenis').value, nama: document.getElementById('mPedNama').value.trim(),
+          ket: document.getElementById('mPedKet').value.trim(), nominal: nom, status: document.getElementById('mPedStatus').value
+        };
+        const list = getJSON(KEYS.pedagang, []);
+        setJSON(KEYS.pedagang, isEdit ? list.map(x => x.id === newId ? payload : x) : [...list, payload]);
+        if (autoBku && payload.status === 'Lunas') {
+          const kasList = getJSON(KEYS.kas, []);
+          kasList.push({ id: Date.now() + 1, tgl: payload.tgl, ref: payload.ref, kode: payload.jenis === 'masuk' ? '3' : '4', jenis: payload.jenis, kategori: payload.jenis === 'masuk' ? 'Pengelolaan Usaha RW. 11' : 'Operasional & Kegiatan RW', ket: `Pedagang (${payload.nama}): ${payload.ket}`, nominal: nom });
+          setJSON(KEYS.kas, kasList);
+        }
+      }
 
-    document.getElementById('pedForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const payload={ id:EDIT_IDS.pedagang||Date.now(), tgl:document.getElementById('pedTgl').value, ref:document.getElementById('pedRef').value.trim()||'-',
-        jenis:document.getElementById('pedJenis').value, nama:document.getElementById('pedNama').value.trim(), ket:document.getElementById('pedKet').value.trim(),
-        nominal:+document.getElementById('pedNom').value, status:document.getElementById('pedStatus').value };
-      const list=getJSON(KEYS.pedagang,[]);
-      setJSON(KEYS.pedagang, EDIT_IDS.pedagang ? list.map(x=>x.id===EDIT_IDS.pedagang?payload:x) : [...list, payload]);
-      cancelEdit('pedagang'); renderAll(); pushToCloud(); showToast('Tersimpan & sync.');
-    });
-
-    document.getElementById('kasForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const payload={ id:EDIT_IDS.kas||Date.now(), tgl:document.getElementById('kasTgl').value, ref:document.getElementById('kasRef').value.trim()||'-',
-        kode:document.getElementById('kasKode').value.trim()||'-', jenis:document.getElementById('kasJenis').value,
-        kategori:document.getElementById('kasKategori').value.trim(), ket:document.getElementById('kasKet').value.trim(), nominal:+document.getElementById('kasNom').value };
-      const list=getJSON(KEYS.kas,[]);
-      setJSON(KEYS.kas, EDIT_IDS.kas ? list.map(x=>x.id===EDIT_IDS.kas?payload:x) : [...list, payload]);
-      cancelEdit('kas'); renderAll(); pushToCloud(); showToast('Tersimpan & sync.');
+      cancelMasterEdit(); renderAll(); pushToCloud(); showToast('Laporan tersimpan & disinkronkan.');
     });
 
     function delItem(keyName, id) {
-      if (EDIT_IDS[keyName] === id) cancelEdit(keyName);
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      if (!confirm('Hapus data ini?')) return;
+      if (EDIT_STATE.folder === keyName && EDIT_STATE.id === id) cancelMasterEdit();
       setJSON(KEYS[keyName], getJSON(KEYS[keyName], []).filter(x => x.id !== id));
       renderAll(); pushToCloud();
     }
@@ -808,55 +1139,42 @@
       cur.nama = document.getElementById('setNama').value.trim();
       cur.alamat = document.getElementById('setAlamat').value.trim();
       const file = document.getElementById('setLogoFile').files[0];
-      if (file) {
-        try { cur.logo = await compressLogoFile(file, 180); } catch (_) {}
-      }
-      setJSON(KEYS.profile, cur);
-      applyBrandAndFolders();
-      await pushToCloud();
-      document.getElementById('setProfileMsg').textContent = 'Identitas, logo & URL tersimpan & disinkronkan.';
-      showToast('Logo & identitas tersinkron.');
+      if (file) { try { cur.logo = await compressLogoFile(file, 180); } catch (_) {} }
+      setJSON(KEYS.profile, cur); applyBrandAndFolders(); setupPwaInstall(); await pushToCloud();
+      document.getElementById('setProfileMsg').textContent = 'Identitas & logo tersimpan.'; showToast('Tersinkron.');
     });
 
     document.getElementById('setFolderForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       setJSON(KEYS.folders, {
         dashboard: fnDashboard.value.trim() || DEFAULT_FOLDERS.dashboard,
+        input: fnInput.value.trim() || DEFAULT_FOLDERS.input,
         iuran: fnIuran.value.trim() || DEFAULT_FOLDERS.iuran,
-        pamsimas: fnPamsimas.value.trim() || DEFAULT_FOLDERS.pamsimas,
-        pedagang: fnPedagang.value.trim() || DEFAULT_FOLDERS.pedagang,
         kas: fnKas.value.trim() || DEFAULT_FOLDERS.kas,
         rekap: fnRekap.value.trim() || DEFAULT_FOLDERS.rekap,
+        pamsimas: fnPamsimas.value.trim() || DEFAULT_FOLDERS.pamsimas,
+        pedagang: fnPedagang.value.trim() || DEFAULT_FOLDERS.pedagang,
         pengaturan: fnPengaturan.value.trim() || DEFAULT_FOLDERS.pengaturan
       });
-      applyBrandAndFolders(); renderAll();
-      await pushToCloud();
-      document.getElementById('setFolderMsg').textContent = 'Nama folder diperbarui & disinkronkan.';
-      showToast('Nama folder tersinkron.');
+      applyBrandAndFolders(); renderAll(); await pushToCloud();
+      document.getElementById('setFolderMsg').textContent = 'Nama folder diperbarui.';
     });
 
-    async function resetFolderNames() {
-      setJSON(KEYS.folders, DEFAULT_FOLDERS);
-      applyBrandAndFolders(); renderAll();
-      await pushToCloud();
-      document.getElementById('setFolderMsg').textContent = 'Dikembalikan ke default & disinkronkan.';
-    }
+    async function resetFolderNames() { setJSON(KEYS.folders, DEFAULT_FOLDERS); applyBrandAndFolders(); renderAll(); await pushToCloud(); }
 
     document.getElementById('setPassForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = resetUser.value, p1 = newPass.value, p2 = confirmPass.value;
       if (p1 !== p2) { setPassMsg.className='msg err'; setPassMsg.textContent='Konfirmasi password tidak sama.'; return; }
       const users = getUsers(); users[u].pass = p1; setJSON(KEYS.users, users);
-      await pushToCloud(); setPassMsg.className='msg ok'; setPassMsg.textContent=`Password "${u}" direset & disinkronkan.`; e.target.reset();
+      await pushToCloud(); setPassMsg.className='msg ok'; setPassMsg.textContent=`Password "${u}" direset.`; e.target.reset();
     });
-
-    function sumFolder(list) { let m=0,k=0; list.forEach(x=>{if(x.jenis==='masuk')m+=x.nominal;else k+=x.nominal;}); return {m,k,s:m-k}; }
 
     function drawBarChart(canvasId, labels, masukArr, keluarArr) {
       const c = document.getElementById(canvasId); if (!c) return;
       const ctx = c.getContext('2d'), W = c.width, H = c.height;
       ctx.clearRect(0, 0, W, H);
-      const padL=70, padR=20, padT=30, padB=55, plotW=W-padL-padR, plotH=H-padT-padB;
+      const padL=75, padR=20, padT=30, padB=55, plotW=W-padL-padR, plotH=H-padT-padB;
       const maxVal = Math.max(1, ...masukArr, ...keluarArr);
       ctx.strokeStyle='#e2e8f0'; ctx.fillStyle='#64748b'; ctx.font='11px sans-serif';
       for (let i=0;i<=4;i++){ const y=padT+plotH-(plotH*i/4); ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke(); ctx.fillText(Math.round(maxVal*i/4).toLocaleString('id-ID'),6,y+4); }
@@ -867,62 +1185,99 @@
         const cx=padL+idx*groupW+groupW/2, hM=(masukArr[idx]/maxVal)*plotH, hK=(keluarArr[idx]/maxVal)*plotH;
         ctx.fillStyle='#1e3a5f'; ctx.fillRect(cx-barW-2,padT+plotH-hM,barW,hM);
         ctx.fillStyle='#dc2626'; ctx.fillRect(cx+2,padT+plotH-hK,barW,hK);
-        ctx.fillStyle='#0f172a'; ctx.fillText(lbl.length>16?lbl.slice(0,16)+'…':lbl, cx-Math.min(groupW*0.45,50), padT+plotH+18);
+        ctx.fillStyle='#0f172a'; ctx.fillText(lbl.length>15?lbl.slice(0,15)+'…':lbl, cx-Math.min(groupW*0.45,48), padT+plotH+18);
       });
     }
-
-    function monthTotalsTx(list){ const a=Array(12).fill(0); list.forEach(x=>{const m=Number((x.tgl||'').slice(5,7))-1; if(m>=0&&m<12)a[m]+=(x.jenis==='masuk'?x.nominal:-x.nominal);}); return a; }
-    function monthTotalsIuran(list){ const a=Array(12).fill(0); list.forEach(x=>{const m=Number((x.periode||'').slice(5,7))-1; if(m>=0&&m<12)a[m]+=(Number(x.setor)||0);}); return a; }
 
     function renderAll() {
       const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
       const isAdmin = sess?.role === 'admin';
-      const f = getFolders();
       const iuranAll = getJSON(KEYS.iuran, []);
       const filterYm = document.getElementById('iuranFilter').value;
       const iuran = (filterYm ? iuranAll.filter(x=>x.periode===filterYm) : iuranAll).sort((a,b)=>a.rt.localeCompare(b.rt));
       const pam = getJSON(KEYS.pamsimas, []).sort((a,b)=>a.tgl.localeCompare(b.tgl));
       const ped = getJSON(KEYS.pedagang, []).sort((a,b)=>a.tgl.localeCompare(b.tgl));
       const kas = getJSON(KEYS.kas, []).sort((a,b)=>a.tgl.localeCompare(b.tgl));
-      const actBtns = (folder, id) => isAdmin ? `<div class="actions"><button class="warn sm" onclick="startEdit('${folder}',${id})">Edit</button><button class="danger sm" onclick="delItem('${folder}',${id})">Hapus</button></div>` : '-';
+      const actCell = (folder, id) => isAdmin ? `<td class="admin-only"><div class="actions"><button class="warn sm" onclick="startEdit('${folder}',${id})">Edit</button><button class="danger sm" onclick="delItem('${folder}',${id})">Hapus</button></div></td>` : '';
 
+      // Render Iuran RT
       let tKk=0,tSec=0,tSam=0,tPos=0,tKas=0,tTag=0,tSet=0,tSisa=0;
-      document.getElementById('iuranBody').innerHTML = iuran.map(x=>{
+      const iuranRowsHtml = iuran.map(x=>{
         const tag=(x.sec||0)+(x.sam||0)+(x.pos||0)+(x.kas||0), sisa=tag-(x.setor||0), lunas=sisa<=0&&tag>0;
-        tKk+=x.kk||0;tSec+=x.sec||0;tSam+=x.sam||0;tPos+=x.pos||0;tKas+=x.kas||0;tTag+=tag;tSet+=x.setor||0;tSisa+=sisa;
-        return `<tr><td><b>${x.rt}</b></td><td class="num">${x.kk||0}</td><td class="num">${fmtRp(x.sec)}</td><td class="num">${fmtRp(x.sam)}</td><td class="num">${fmtRp(x.pos)}</td><td class="num">${fmtRp(x.kas)}</td><td class="num"><b>${fmtRp(tag)}</b></td><td class="num">${fmtRp(x.setor)}</td><td class="num">${sisa<=0?'-':fmtRp(sisa)}</td><td class="center"><span class="badge ${lunas?'badge-ok':'badge-no'}">${lunas?'LUNAS':'BELUM'}</span></td><td>${x.ket||'-'}</td><td>${actBtns('iuran',x.id)}</td></tr>`;
-      }).join('') + `<tr class="total-row"><td>TOTAL</td><td class="num">${tKk}</td><td class="num">${fmtRp(tSec)}</td><td class="num">${fmtRp(tSam)}</td><td class="num">${fmtRp(tPos)}</td><td class="num">${fmtRp(tKas)}</td><td class="num">${fmtRp(tTag)}</td><td class="num">${fmtRp(tSet)}</td><td class="num">${tSisa<=0?'-':fmtRp(tSisa)}</td><td class="center">${tTag>0?Math.min(100,Math.round((tSet/tTag)*100))+'%':'-'}</td><td>-</td><td>-</td></tr>`;
-      document.getElementById('iuranSubPeriode').textContent = `Periode: ${filterYm || 'Semua'} | Jatuh Tempo: Tanggal 25`;
+        tKk+=x.kk||0;tSec+=x.sec||0;tSam+=x.sam||0;tPos+=x.pos||0;tKas+=x.kas||0;tTag+=tag;tSet+=x.setor||0;tSisa+=Math.max(0,sisa);
+        return `<tr><td><b>${x.rt}</b></td><td class="num">${x.kk||0}</td><td class="num">${fmtRp(x.sec)}</td><td class="num">${fmtRp(x.sam)}</td><td class="num">${fmtRp(x.pos)}</td><td class="num">${fmtRp(x.kas)}</td><td class="num"><b>${fmtRp(tag)}</b></td><td class="num">${fmtRp(x.setor)}</td><td class="num">${sisa<=0?'-':fmtRp(sisa)}</td><td class="center"><span class="badge ${lunas?'badge-ok':'badge-no'}">${lunas?'LUNAS':'BELUM LUNAS'}</span></td><td>${x.ket||'-'}</td>${actCell('iuran',x.id)}</tr>`;
+      }).join('');
+      document.getElementById('iuranBody').innerHTML = iuranRowsHtml + `<tr class="total-row"><td>TOTAL</td><td class="num">${tKk}</td><td class="num">${fmtRp(tSec)}</td><td class="num">${fmtRp(tSam)}</td><td class="num">${fmtRp(tPos)}</td><td class="num">${fmtRp(tKas)}</td><td class="num">${fmtRp(tTag)}</td><td class="num">${fmtRp(tSet)}</td><td class="num">${tSisa<=0?'-':fmtRp(tSisa)}</td><td class="center">${tTag>0?Math.min(100,Math.round((tSet/tTag)*100))+'%':'-'}</td><td>-</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
+      document.getElementById('iuranSubPeriode').textContent = `Periode: ${filterYm || 'Semua'} | Jatuh Tempo: Tanggal 25 Bulan Berjalan`;
 
-      document.getElementById('pamBody').innerHTML = pam.map((x,i)=>`<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="${x.jenis}">${x.jenis==='masuk'?'Pemasukan':'Pengeluaran'}</td><td>${x.nama}</td><td>${x.pakai>0?x.pakai+' m³':'-'}</td><td class="num">${fmtRp(x.nominal)}</td><td><span class="badge ${x.status==='Lunas'?'badge-ok':'badge-no'}">${x.status}</span></td><td>${actBtns('pamsimas',x.id)}</td></tr>`).join('');
-      document.getElementById('pedBody').innerHTML = ped.map((x,i)=>`<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="${x.jenis}">${x.jenis==='masuk'?'Pemasukan':'Pengeluaran'}</td><td>${x.nama}</td><td>${x.ket}</td><td class="num">${fmtRp(x.nominal)}</td><td><span class="badge ${x.status==='Lunas'?'badge-ok':'badge-no'}">${x.status}</span></td><td>${actBtns('pedagang',x.id)}</td></tr>`).join('');
-
-      let runSaldo=0;
-      document.getElementById('kasBody').innerHTML = kas.map((x,i)=>{
-        const deb=x.jenis==='masuk'?x.nominal:0, kre=x.jenis==='keluar'?x.nominal:0; runSaldo+=deb-kre;
-        return `<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td>${x.kode||'-'}</td><td>${x.kategori}</td><td>${x.ket}</td><td class="num masuk">${deb?fmtRp(deb):'-'}</td><td class="num keluar">${kre?fmtRp(kre):'-'}</td><td class="num"><b>${fmtRp(runSaldo)}</b></td><td>${actBtns('kas',x.id)}</td></tr>`;
+      document.getElementById('quickIuranStatusBody').innerHTML = iuranAll.sort((a,b)=>a.rt.localeCompare(b.rt)).map(x=>{
+        const tag=(x.sec||0)+(x.sam||0)+(x.pos||0)+(x.kas||0), sisa=tag-(x.setor||0), lunas=sisa<=0&&tag>0;
+        return `<tr><td><b>${x.rt}</b></td><td>${x.periode}</td><td class="num">${fmtRp(tag)}</td><td class="num">${fmtRp(x.setor)}</td><td class="num">${sisa<=0?'-':fmtRp(sisa)}</td><td class="center"><span class="badge ${lunas?'badge-ok':'badge-no'}">${lunas?'LUNAS':'BELUM LUNAS'}</span></td></tr>`;
       }).join('');
 
-      const si={m:iuranAll.reduce((a,b)=>a+(b.setor||0),0),k:0,s:iuranAll.reduce((a,b)=>a+(b.setor||0),0)};
-      const sp=sumFolder(pam), sd=sumFolder(ped), sk=sumFolder(kas);
-      const totM=si.m+sp.m+sd.m+sk.m, totK=si.k+sp.k+sd.k+sk.k;
-      kpiMasuk.textContent=fmtRp(totM); kpiKeluar.textContent=fmtRp(totK); kpiSaldo.textContent=fmtRp(totM-totK); kpiCount.textContent=iuranAll.length+pam.length+ped.length+kas.length;
+      // Render Pamsimas & Pedagang
+      document.getElementById('pamBody').innerHTML = pam.map((x,i)=>`<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="${x.jenis}">${x.jenis==='masuk'?'Pemasukan':'Pengeluaran'}</td><td>${x.nama}</td><td>${x.pakai>0?x.pakai+' m³':'-'}</td><td class="num">${fmtRp(x.nominal)}</td><td><span class="badge ${x.status==='Lunas'?'badge-ok':'badge-no'}">${x.status}</span></td>${actCell('pamsimas',x.id)}</tr>`).join('');
+      document.getElementById('pedBody').innerHTML = ped.map((x,i)=>`<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="${x.jenis}">${x.jenis==='masuk'?'Pemasukan':'Pengeluaran'}</td><td>${x.nama}</td><td>${x.ket}</td><td class="num">${fmtRp(x.nominal)}</td><td><span class="badge ${x.status==='Lunas'?'badge-ok':'badge-no'}">${x.status}</span></td>${actCell('pedagang',x.id)}</tr>`).join('');
 
-      const rowsSummary=[{name:f.iuran,...si,count:iuranAll.length,code:'IUR'},{name:f.pamsimas,...sp,count:pam.length,code:'P1'},{name:f.pedagang,...sd,count:ped.length,code:'P2'},{name:f.kas,...sk,count:kas.length,code:'KAS'}];
-      summaryBody.innerHTML=rowsSummary.map(r=>`<tr><td>${r.name}</td><td class="num masuk">${fmtRp(r.m)}</td><td class="num keluar">${fmtRp(r.k)}</td><td class="num"><b>${fmtRp(r.s)}</b></td></tr>`).join('')+`<tr class="total-row"><td>TOTAL</td><td class="num">${fmtRp(totM)}</td><td class="num">${fmtRp(totK)}</td><td class="num">${fmtRp(totM-totK)}</td></tr>`;
-      const grandAbs=Math.max(1,totM+totK);
-      rekapBody.innerHTML=rowsSummary.map(r=>`<tr><td>${r.code}</td><td>${r.name}</td><td>${r.count}</td><td class="num">${fmtRp(r.m)}</td><td class="num">${fmtRp(r.k)}</td><td class="num"><b>${fmtRp(r.s)}</b></td><td class="num">${(((r.m+r.k)/grandAbs)*100).toFixed(1)}%</td></tr>`).join('');
-      const sumArr=(a)=>a.reduce((x,y)=>x+y,0);
-      const rowAnnual=(lbl,arr)=>`<tr><td>${lbl}</td>${arr.map(v=>`<td class="num">${v?fmtRp(v):'-'}</td>`).join('')}<td class="num"><b>${fmtRp(sumArr(arr))}</b></td></tr>`;
-      annualBody.innerHTML=rowAnnual(f.iuran,monthTotalsIuran(iuranAll))+rowAnnual(f.pamsimas,monthTotalsTx(pam))+rowAnnual(f.pedagang,monthTotalsTx(ped))+rowAnnual(f.kas,monthTotalsTx(kas));
+      // Render BKU
+      let runSaldo=0, totM=0, totK=0;
+      document.getElementById('kasBody').innerHTML = kas.map((x,i)=>{
+        const deb=x.jenis==='masuk'?x.nominal:0, kre=x.jenis==='keluar'?x.nominal:0;
+        totM+=deb; totK+=kre; runSaldo+=deb-kre;
+        return `<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="center"><b>${x.kode||'-'}</b></td><td>${x.kategori}</td><td>${x.ket}</td><td class="num masuk">${deb?fmtRp(deb):'-'}</td><td class="num keluar">${kre?fmtRp(kre):'-'}</td><td class="num"><b>${fmtRp(runSaldo)}</b></td>${actCell('kas',x.id)}</tr>`;
+      }).join('') + `<tr class="total-row"><td colspan="6">TOTAL MUTASI &amp; SALDO AKHIR KAS</td><td class="num masuk">${fmtRp(totM)}</td><td class="num keluar">${fmtRp(totK)}</td><td class="num">${fmtRp(runSaldo)}</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
+
+      kpiMasuk.textContent = fmtRp(totM);
+      kpiKeluar.textContent = fmtRp(totK);
+      kpiSaldo.textContent = fmtRp(totM - totK);
+      kpiCount.textContent = kas.length;
+
+      // Rekap Akun dari BKU
+      const groupMap = {};
+      Object.keys(AKUN_MAP).forEach(k => {
+        groupMap[k] = { code: k, name: AKUN_MAP[k], kat: ['1','2','3'].includes(k) ? 'Penerimaan' : 'Pengeluaran', count: 0, m: 0, k: 0, months: Array(12).fill(0) };
+      });
+      const yearFilter = document.getElementById('annualYearFilter').value;
+
+      kas.forEach(x => {
+        const k = x.kode || (x.jenis === 'masuk' ? '3' : '4');
+        if (!groupMap[k]) groupMap[k] = { code: k, name: x.kategori || ('Akun ' + k), kat: x.jenis==='masuk'?'Penerimaan':'Pengeluaran', count: 0, m: 0, k: 0, months: Array(12).fill(0) };
+        groupMap[k].count++;
+        if (x.jenis === 'masuk') groupMap[k].m += x.nominal; else groupMap[k].k += x.nominal;
+
+        if (yearFilter === 'all' || (x.tgl || '').startsWith(yearFilter)) {
+          const mo = Number((x.tgl || '').slice(5, 7)) - 1;
+          if (mo >= 0 && mo < 12) groupMap[k].months[mo] += x.nominal;
+        }
+      });
+
+      const rowsSummary = Object.values(groupMap);
+      summaryBody.innerHTML = rowsSummary.map(r=>`<tr><td class="center"><b>${r.code}</b></td><td>${r.name}</td><td class="num">${r.count}</td><td class="num masuk">${r.m?fmtRp(r.m):'-'}</td><td class="num keluar">${r.k?fmtRp(r.k):'-'}</td><td class="num"><b>${fmtRp(r.m-r.k)}</b></td></tr>`).join('') + `<tr class="total-row"><td colspan="2">TOTAL</td><td class="num">${kas.length}</td><td class="num">${fmtRp(totM)}</td><td class="num">${fmtRp(totK)}</td><td class="num">${fmtRp(totM-totK)}</td></tr>`;
+
+      rekapBody.innerHTML = rowsSummary.map(r=>{
+        const denom = r.kat === 'Penerimaan' ? Math.max(1, totM) : Math.max(1, totK);
+        const porsi = r.kat === 'Penerimaan' ? ((r.m/denom)*100).toFixed(1) : ((r.k/denom)*100).toFixed(1);
+        return `<tr><td class="center"><b>${r.code}</b></td><td>${r.name}</td><td>${r.kat}</td><td class="center">${r.count}</td><td class="num masuk">${r.m?fmtRp(r.m):'-'}</td><td class="num keluar">${r.k?fmtRp(r.k):'-'}</td><td class="num"><b>${fmtRp(r.m-r.k)}</b></td><td class="num">${porsi}%</td></tr>`;
+      }).join('') + `<tr class="total-row"><td colspan="3">TOTAL MUTASI &amp; SALDO AKHIR KAS</td><td class="center">${kas.length}</td><td class="num">${fmtRp(totM)}</td><td class="num">${fmtRp(totK)}</td><td class="num">${fmtRp(totM-totK)}</td><td class="num">100%</td></tr>`;
+
+      annualBody.innerHTML = rowsSummary.map(r=>{
+        const rowTot = r.months.reduce((a,b)=>a+b,0);
+        return `<tr><td class="center"><b>${r.code}</b></td><td>${r.name}</td>${r.months.map(v=>`<td class="num">${v?fmtRp(v):'-'}</td>`).join('')}<td class="num"><b>${fmtRp(rowTot)}</b></td></tr>`;
+      }).join('');
 
       drawBarChart('chartDashboard', rowsSummary.map(r=>r.name), rowsSummary.map(r=>r.m), rowsSummary.map(r=>r.k));
-      drawBarChart('chartRekap', rowsSummary.map(r=>r.code), rowsSummary.map(r=>r.m), rowsSummary.map(r=>r.k));
+      drawBarChart('chartRekap', rowsSummary.map(r=>'Akun '+r.code), rowsSummary.map(r=>r.m), rowsSummary.map(r=>r.k));
     }
 
     async function downloadPDF(tabName) {
       const f = getFolders(), pane = document.getElementById('pane-' + tabName);
       if (!pane) return;
+      const now = new Date();
+      const tglCetak = fmtTanggalIndo(now);
+      const jamCetak = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('pdfPrintMetaDate').textContent = `${tglCetak} (${jamCetak} WIB)`;
+      document.getElementById('pdfSignDate').textContent = `Setu - Bekasi, ${tglCetak}`;
+
       const fitOnePage = tabName === 'dashboard' || tabName === 'rekap' || tabName === 'iuran';
       const sheet = document.getElementById('pdfSheet'); sheet.classList.toggle('fit-one-page', fitOnePage);
       const clone = pane.cloneNode(true); clone.classList.remove('hidden');
@@ -939,31 +1294,298 @@
         const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight(), margin = 4;
         if (fitOnePage) {
           const ratio = Math.min((pageW-margin*2)/canvas.width, (pageH-margin*2)/canvas.height);
-          const drawW = canvas.width*ratio, drawH = canvas.height*ratio;
-          pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', (pageW-drawW)/2, margin, drawW, drawH);
+          pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', (pageW-canvas.width*ratio)/2, margin, canvas.width*ratio, canvas.height*ratio);
         } else {
-          const imgH = (canvas.height*pageW)/canvas.width;
-          let heightLeft = imgH, position = 0;
-          pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', 0, position, pageW, imgH);
-          heightLeft -= pageH;
+          const imgH = (canvas.height*pageW)/canvas.width; let heightLeft = imgH, position = 0;
+          pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', 0, position, pageW, imgH); heightLeft -= pageH;
           while (heightLeft > 0) { position = heightLeft - imgH; pdf.addPage(); pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', 0, position, pageW, imgH); heightLeft -= pageH; }
         }
         pdf.save(`laporan-${slug}.pdf`); showToast('PDF berhasil diunduh.');
       } catch { window.print(); }
     }
 
-    function exportCSV(folder) {
-      const rows = getJSON(KEYS[folder], []); if (!rows.length) return alert('Belum ada data.');
-      const f = getFolders(), headers = Object.keys(rows[0]).filter(k=>k!=='id');
-      const csv = [headers.join(',')].concat(rows.map(r=>headers.map(h=>`"${String(r[h]??'').replace(/"/g,'""')}"`).join(','))).join('\n');
-      const slug=(f[folder]||folder).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})); a.download=`laporan-${slug}.csv`; a.click();
+    /* EXPORT EXCEL (.XLSX) BERBORDER & BERWARNA MIRIP PDF */
+    function styleExcelSheet(ws, headers, rows, totalRow, numCols = [], statusCol = -1, signColorCols = []) {
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+      const navyBorderBottom = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'medium', color: { rgb: '1E3A5F' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+      const lastCol = Math.max(0, headers.length - 1);
+
+      const setCellStyle = (r, c, styleObj) => {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+        ws[ref].s = styleObj;
+      };
+
+      // Kop Judul seperti PDF
+      for (let c = 0; c <= lastCol; c++) {
+        setCellStyle(0, c, { font: { name: 'Calibri', sz: 14, bold: true, color: { rgb: '1E3A5F' } }, alignment: { horizontal: 'left', vertical: 'center' } });
+        setCellStyle(1, c, { font: { name: 'Calibri', sz: 10, color: { rgb: '475569' } }, alignment: { horizontal: 'left', vertical: 'center' } });
+        setCellStyle(2, c, { font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '0F172A' } }, fill: { fgColor: { rgb: 'EFF6FF' } }, alignment: { horizontal: 'left', vertical: 'center' } });
+        setCellStyle(3, c, { font: { name: 'Calibri', sz: 9.5, italic: true, color: { rgb: '475569' } }, border: navyBorderBottom, alignment: { horizontal: 'left', vertical: 'center' } });
+      }
+
+      // Header Tabel (row 5)
+      const headerRow = 5;
+      for (let c = 0; c <= lastCol; c++) {
+        setCellStyle(headerRow, c, {
+          font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+          fill: { fgColor: { rgb: '1E3A5F' } },
+          border: thinBorder,
+          alignment: { horizontal: numCols.includes(c) ? 'right' : (c === statusCol ? 'center' : 'left'), vertical: 'center', wrapText: true }
+        });
+      }
+      ws['!rows'] = ws['!rows'] || [];
+      ws['!rows'][0] = { hpt: 24 };
+      ws['!rows'][2] = { hpt: 20 };
+      ws['!rows'][headerRow] = { hpt: 26 };
+
+      // Data Rows
+      const dataStartR = 6;
+      const dataEndR = dataStartR + rows.length - 1;
+      for (let r = dataStartR; r <= dataEndR; r++) {
+        const zebra = (r - dataStartR) % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+        ws['!rows'][r] = { hpt: 20 };
+        for (let c = 0; c <= lastCol; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          const cell = ws[ref];
+          const isNum = numCols.includes(c) && cell && typeof cell.v === 'number';
+          let fg = zebra;
+          let fontColor = '0F172A';
+          let bold = false;
+          let align = isNum ? 'right' : 'left';
+
+          if (c === statusCol && cell) {
+            align = 'center';
+            bold = true;
+            if (String(cell.v).toUpperCase().includes('BELUM')) {
+              fg = 'FEE2E2'; fontColor = '991B1B';
+            } else if (String(cell.v).toUpperCase().includes('LUNAS')) {
+              fg = 'DCFCE7'; fontColor = '166534';
+            }
+          }
+          if (signColorCols.includes(c) && cell && typeof cell.v === 'number') {
+            fontColor = cell.v < 0 ? 'B91C1C' : '047857';
+            bold = true;
+          }
+
+          setCellStyle(r, c, {
+            font: { name: 'Calibri', sz: 10, bold, color: { rgb: fontColor } },
+            fill: { fgColor: { rgb: fg } },
+            border: thinBorder,
+            alignment: { horizontal: align, vertical: 'center', wrapText: true },
+            numFmt: isNum ? '#,##0' : undefined
+          });
+        }
+      }
+
+      // Total Row
+      if (totalRow && totalRow.length) {
+        const totR = dataEndR + 1;
+        ws['!rows'][totR] = { hpt: 22 };
+        for (let c = 0; c <= lastCol; c++) {
+          const ref = XLSX.utils.encode_cell({ r: totR, c });
+          const cell = ws[ref];
+          const isNum = numCols.includes(c) && cell && typeof cell.v === 'number';
+          setCellStyle(totR, c, {
+            font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '0F172A' } },
+            fill: { fgColor: { rgb: 'E2E8F0' } },
+            border: {
+              top: { style: 'thin', color: { rgb: '1E3A5F' } },
+              bottom: { style: 'double', color: { rgb: '1E3A5F' } },
+              left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+              right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+            },
+            alignment: { horizontal: isNum ? 'right' : (c === statusCol ? 'center' : 'left'), vertical: 'center' },
+            numFmt: isNum ? '#,##0' : undefined
+          });
+        }
+      }
+
+      // Tanda tangan bawah
+      const signBase = dataEndR + (totalRow && totalRow.length ? 3 : 2);
+      const rightCol = Math.max(2, lastCol - 1);
+      for (let offset = 0; offset <= 5; offset++) {
+        const r = signBase + offset;
+        [0, rightCol].forEach(c => {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (ws[ref]) {
+            ws[ref].s = {
+              font: { name: 'Calibri', sz: 10, bold: offset === 5, color: { rgb: '0F172A' } },
+              alignment: { horizontal: 'center', vertical: 'center' },
+              border: offset === 5 ? { bottom: { style: 'thin', color: { rgb: '0F172A' } } } : undefined
+            };
+          }
+        });
+      }
     }
 
-    seedSampleIfEmpty(); applyBrandAndFolders(); initApp();
-    setInterval(() => { if (!document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); }, 3000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); });
-    window.addEventListener('focus', () => { if (!document.getElementById('appView').classList.contains('hidden')) pullFromCloud(false); });
-  </script>
-</body>
-</html>
+    function buildExcelSheet(title, subtitle, headers, rows, totalRow, colWidths, numCols = [], statusCol = -1, signColorCols = []) {
+      const p = getProfile();
+      const now = new Date();
+      const tglCetak = `${fmtTanggalIndo(now)} (${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB)`;
+      const aoa = [
+        [p.nama || 'RW. 011 Perum Mustika Gandaria'],
+        [p.alamat || 'Desa Ciledug, Kec. Setu, Kab. Bekasi'],
+        [title.toUpperCase()],
+        [subtitle ? `${subtitle}  |  Tanggal Cetak: ${tglCetak}` : `Tanggal Cetak: ${tglCetak}`],
+        [],
+        headers,
+        ...rows
+      ];
+      if (totalRow && totalRow.length) aoa.push(totalRow);
+
+      const rightCol = Math.max(2, headers.length - 2);
+      const makeRow = (vals) => { const r = Array(headers.length).fill(''); vals.forEach(([c, v]) => { if (c < headers.length) r[c] = v; }); return r; };
+      aoa.push([]);
+      aoa.push(makeRow([[rightCol, `Setu - Bekasi, ${fmtTanggalIndo(now)}`]]));
+      aoa.push(makeRow([[0, 'Dilaporkan oleh,'], [rightCol, 'Diketahui & Disetujui oleh,']]));
+      aoa.push(makeRow([[0, 'Bendahara RW. 011'], [rightCol, 'Ketua RW. 011']]));
+      aoa.push([]);
+      aoa.push([]);
+      aoa.push(makeRow([[0, 'Asep Andri, S.T.'], [rightCol, 'Mahmud Safrudin, S.H.']]));
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const lastCol = Math.max(0, headers.length - 1);
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: lastCol } },
+        { s: { r: 3, c: 0 }, e: { r: 3, c: lastCol } }
+      ];
+      ws['!cols'] = (colWidths && colWidths.length ? colWidths : headers.map(h => Math.max(12, String(h).length + 4))).map(w => ({ wch: w }));
+
+      styleExcelSheet(ws, headers, rows, totalRow, numCols, statusCol, signColorCols);
+      return ws;
+    }
+
+    function exportExcel(folder) {
+      if (typeof XLSX === 'undefined') {
+        alert('Library Excel belum termuat. Pastikan perangkat terhubung ke internet lalu muat ulang halaman.');
+        return;
+      }
+      const f = getFolders();
+      const wb = XLSX.utils.book_new();
+      const kas = getJSON(KEYS.kas, []).sort((a,b) => a.tgl.localeCompare(b.tgl));
+      const iuranAll = getJSON(KEYS.iuran, []);
+      const filterYm = document.getElementById('iuranFilter')?.value || '';
+      const iuran = (filterYm ? iuranAll.filter(x => x.periode === filterYm) : iuranAll).sort((a,b) => a.rt.localeCompare(b.rt));
+      const pam = getJSON(KEYS.pamsimas, []).sort((a,b) => a.tgl.localeCompare(b.tgl));
+      const ped = getJSON(KEYS.pedagang, []).sort((a,b) => a.tgl.localeCompare(b.tgl));
+      const yearFilter = document.getElementById('annualYearFilter')?.value || '2026';
+
+      const makeRekapData = () => {
+        let totM = 0, totK = 0;
+        const groupMap = {};
+        Object.keys(AKUN_MAP).forEach(k => {
+          groupMap[k] = { code: k, name: AKUN_MAP[k], kat: ['1','2','3'].includes(k) ? 'Penerimaan' : 'Pengeluaran', count: 0, m: 0, k: 0, months: Array(12).fill(0) };
+        });
+        kas.forEach(x => {
+          if (x.jenis === 'masuk') totM += x.nominal; else totK += x.nominal;
+          const k = x.kode || (x.jenis === 'masuk' ? '3' : '4');
+          if (!groupMap[k]) groupMap[k] = { code: k, name: x.kategori || ('Akun ' + k), kat: x.jenis === 'masuk' ? 'Penerimaan' : 'Pengeluaran', count: 0, m: 0, k: 0, months: Array(12).fill(0) };
+          groupMap[k].count++;
+          if (x.jenis === 'masuk') groupMap[k].m += x.nominal; else groupMap[k].k += x.nominal;
+          if (yearFilter === 'all' || (x.tgl || '').startsWith(yearFilter)) {
+            const mo = Number((x.tgl || '').slice(5, 7)) - 1;
+            if (mo >= 0 && mo < 12) groupMap[k].months[mo] += x.nominal;
+          }
+        });
+        return { rows: Object.values(groupMap), totM, totK };
+      };
+
+      const slug = (f[folder] || folder).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+      if (folder === 'iuran') {
+        let tKk=0,tSec=0,tSam=0,tPos=0,tKas=0,tTag=0,tSet=0,tSisa=0;
+        const rows = iuran.map(x => {
+          const tag=(x.sec||0)+(x.sam||0)+(x.pos||0)+(x.kas||0), sisa=Math.max(0, tag-(x.setor||0)), lunas=(tag>0 && tag-(x.setor||0)<=0);
+          tKk+=x.kk||0;tSec+=x.sec||0;tSam+=x.sam||0;tPos+=x.pos||0;tKas+=x.kas||0;tTag+=tag;tSet+=x.setor||0;tSisa+=sisa;
+          return [x.rt, x.kk||0, x.sec||0, x.sam||0, x.pos||0, x.kas||0, tag, x.setor||0, sisa, lunas?'LUNAS':'BELUM LUNAS', x.ket||'-'];
+        });
+        const ws = buildExcelSheet(
+          `KONTROL ${f.iuran}`, `Periode: ${filterYm || 'Semua'} | Jatuh Tempo: Tanggal 25`,
+          ['RT','KK','Alokasi Security','Alokasi Sampah','Alokasi Posyandu','Kas RW','Tagihan Bulanan','Sudah Disetor','Sisa Tagihan','Status','Keterangan'],
+          rows,
+          ['TOTAL', tKk, tSec, tSam, tPos, tKas, tTag, tSet, tSisa, tTag>0?Math.min(100,Math.round((tSet/tTag)*100))+'%':'-', '-'],
+          [10, 10, 18, 18, 18, 14, 18, 18, 16, 15, 16],
+          [1,2,3,4,5,6,7,8], 9
+        );
+        XLSX.utils.book_append_sheet(wb, ws, 'Iuran Bulanan RT');
+      } else if (folder === 'kas') {
+        let runSaldo=0, totM=0, totK=0;
+        const rows = kas.map((x,i) => {
+          const deb=x.jenis==='masuk'?x.nominal:0, kre=x.jenis==='keluar'?x.nominal:0;
+          totM+=deb; totK+=kre; runSaldo+=deb-kre;
+          return [i+1, x.tgl, x.ref||'-', x.kode||'-', x.kategori||'-', x.ket||'-', deb, kre, runSaldo];
+        });
+        const ws = buildExcelSheet(
+          `${f.kas} - RINCIAN TRANSAKSI`, `Total Transaksi: ${kas.length}`,
+          ['No','Tanggal','No. Bukti','Kode','Pos Anggaran / Akun','Uraian Transaksi','Penerimaan (Debit)','Pengeluaran (Kredit)','Saldo Kas'],
+          rows,
+          ['', '', '', '', '', 'TOTAL MUTASI & SALDO AKHIR KAS', totM, totK, runSaldo],
+          [6, 13, 16, 8, 28, 44, 20, 20, 20],
+          [6,7,8], -1, [8]
+        );
+        XLSX.utils.book_append_sheet(wb, ws, 'Buku Kas Umum');
+      } else if (folder === 'pamsimas') {
+        let tNom=0;
+        const rows = pam.map((x,i) => { tNom += (x.jenis==='masuk'?x.nominal:-x.nominal); return [i+1, x.tgl, x.ref||'-', x.jenis==='masuk'?'Pemasukan':'Pengeluaran', x.nama, x.pakai>0?x.pakai:0, x.nominal||0, x.status||'-']; });
+        const ws = buildExcelSheet(
+          `LAPORAN ${f.pamsimas}`, `Total Transaksi: ${pam.length}`,
+          ['No','Tanggal','No. Bukti','Jenis','Uraian','Meter','Nominal','Status'],
+          rows,
+          ['','','','','','SALDO BERSIH', tNom, ''],
+          [6, 13, 16, 14, 38, 14, 18, 14],
+          [5,6], 7
+        );
+        XLSX.utils.book_append_sheet(wb, ws, 'Air PAMSIMAS');
+      } else if (folder === 'pedagang') {
+        let tNom=0;
+        const rows = ped.map((x,i) => { tNom += (x.jenis==='masuk'?x.nominal:-x.nominal); return [i+1, x.tgl, x.ref||'-', x.jenis==='masuk'?'Pemasukan':'Pengeluaran', x.nama, x.ket, x.nominal||0, x.status||'-']; });
+        const ws = buildExcelSheet(
+          `LAPORAN ${f.pedagang}`, `Total Transaksi: ${ped.length}`,
+          ['No','Tanggal','No. Bukti','Jenis','Pedagang','Keterangan','Nominal','Status'],
+          rows,
+          ['','','','','','SALDO BERSIH', tNom, ''],
+          [6, 13, 16, 14, 24, 36, 18, 14],
+          [6], 7
+        );
+        XLSX.utils.book_append_sheet(wb, ws, 'Pedagang');
+      } else {
+        const { rows: grp, totM, totK } = makeRekapData();
+        const rekapRows = grp.map(r => {
+          const denom = r.kat === 'Penerimaan' ? Math.max(1, totM) : Math.max(1, totK);
+          const porsi = Number((r.kat === 'Penerimaan' ? (r.m/denom)*100 : (r.k/denom)*100).toFixed(1));
+          return [r.code, r.name, r.kat, r.count, r.m, r.k, r.m - r.k, porsi + '%'];
+        });
+        const wsRekap = buildExcelSheet(
+          'REKAPITULASI KEUANGAN BERDASARKAN AKUN', `Total Transaksi BKU: ${kas.length}`,
+          ['Kode','Pos Anggaran / Nama Akun','Kategori','Jml Trx','Penerimaan (Debit/Rp)','Pengeluaran (Kredit/Rp)','Saldo Bersih (Rp)','Porsi (%)'],
+          rekapRows,
+          ['TOTAL','TOTAL MUTASI & SALDO AKHIR KAS','', kas.length, totM, totK, totM - totK, '100%'],
+          [8, 32, 15, 10, 20, 20, 20, 12],
+          [3,4,5,6], -1, [6]
+        );
+        XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap Akun');
+
+        const annRows = grp.map(r => [r.code, r.name, ...r.months, r.months.reduce((a,b)=>a+b,0)]);
+        const wsAnn = buildExcelSheet(
+          `MONITORING KEUANGAN TAHUNAN (${yearFilter === 'all' ? 'SEMUA TAHUN' : yearFilter})`, 'Sumber: Buku Kas Umum (BKU)',
+          ['Kode','Pos Anggaran / Nama Akun','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des','TOTAL'],
+          annRows,
+          [],
+          [8, 30, 14,14,14,14,14,14,14,14,14,14,14,14, 16],
+          [2,3,4,5,6,7,8,9,10,11,12,13,14]
+        );
+        XLSX.utils.book_append_sheet(wb, wsAnn, 'Monitoring 12 Bulan');
+      }
