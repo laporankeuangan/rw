@@ -1589,3 +1589,34 @@
         );
         XLSX.utils.book_append_sheet(wb, wsAnn, 'Monitoring 12 Bulan');
       }
+
+      XLSX.writeFile(wb, `laporan-${slug}.xlsx`);
+      showToast('File Excel (.xlsx) rapi & berborder berhasil diunduh.');
+    }
+
+    function initApp() {
+      seedSampleIfEmpty(); applyBrandAndFolders(); setupPwaInstall();
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (!sess) return;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userInfo').textContent = sess.label;
+      const isAdmin = sess.role === 'admin';
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+      document.getElementById('tabPengaturan').classList.toggle('hidden', !isAdmin);
+      const activePane = document.querySelector('.tab-pane:not(.hidden)');
+      if (!isAdmin && activePane && (activePane.id === 'pane-pengaturan' || activePane.id === 'pane-input')) {
+        openTab('dashboard', document.querySelector('[data-tab="dashboard"]'));
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      ['mKasTgl','mPamTgl','mPedTgl'].forEach(id => { document.getElementById(id).value = today; });
+      document.getElementById('mIurPeriode').value = '2026-11';
+      syncPosFromKode();
+      renderAll();
+      pullFromCloud(false);
+    }
+
+    seedSampleIfEmpty(); applyBrandAndFolders(); setupPwaInstall(); initApp();
+  </script>
+</body>
+</html>
