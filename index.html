@@ -271,7 +271,7 @@
               </div>
               <div id="wrapAutoSyncBku" class="hidden">
                 <label class="check-row">
-                  <input type="checkbox" id="masterAutoBku" checked />
+                  <input type="checkbox" id="masterAutoBku" />
                   <span>Sinkronkan juga ke Buku Kas Umum (BKU) &amp; Monitoring Tahunan</span>
                 </label>
               </div>
@@ -1100,7 +1100,7 @@
       const target = document.getElementById('masterTarget').value;
       document.querySelectorAll('.master-section').forEach(el => el.classList.add('hidden'));
       document.getElementById('fields-' + target).classList.remove('hidden');
-      document.getElementById('wrapAutoSyncBku').classList.toggle('hidden', target === 'kas');
+      document.getElementById('wrapAutoSyncBku').classList.add('hidden');
       if (target === 'kas') syncPosFromKode();
       if (target === 'iuran') calcIuranMaster();
       if (target === 'pamsimas') calcPamMaster();
@@ -1311,7 +1311,7 @@
       if (sess?.role !== 'admin') return;
       const target = EDIT_STATE.folder || document.getElementById('masterTarget').value;
       const isEdit = EDIT_STATE.id !== null;
-      const autoBku = !isEdit && document.getElementById('masterAutoBku').checked;
+      const autoBku = false; // Data Iuran RT, PAMSIMAS, dan Pedagang tidak masuk ke BKU
       const newId = isEdit ? EDIT_STATE.id : Date.now();
 
       if (target === 'kas') {
