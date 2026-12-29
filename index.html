@@ -135,6 +135,13 @@
     .pdf-sig-line { border-bottom: 1px solid #0f172a; min-width: 195px; padding: 0 8px 2px; font-weight: 700; display: inline-block; }
 
 
+    
+    .ped-subtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .ped-subtab { background: #f8fafc; color: var(--navy); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .ped-subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    tr.ped-cat-row td { background: #e0f2fe; color: #0c4a6e; font-weight: 700; font-size: 12px; }
+    tr.ped-subtot-row td { background: #f1f5f9; font-weight: 700; color: #0f172a; }
+
     /* PAMSIMAS Closing PDF Style */
     .pam-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .pam-box { border: 1.5px solid #94a3b8; border-radius: 10px; overflow: hidden; background: #fff; }
@@ -391,15 +398,48 @@
               </div>
             </div>
 
-            <!-- FIELDS: PEDAGANG -->
-            <div id="fields-pedagang" class="master-section hidden grid-form">
-              <div><label>Tanggal</label><input type="date" id="mPedTgl" /></div>
-              <div><label>No. Bukti</label><input id="mPedRef" placeholder="BKM-010" /></div>
-              <div><label>Jenis</label><select id="mPedJenis"><option value="masuk">Pemasukan</option><option value="keluar">Pengeluaran</option></select></div>
-              <div><label>Nama Pedagang / Kelompok</label><input id="mPedNama" placeholder="Pedagang Luar / Dalam" /></div>
-              <div><label>Keterangan</label><input id="mPedKet" placeholder="Iuran bulan November 2026" /></div>
-              <div><label>Nominal Tagihan (Rp)</label><input type="number" id="mPedNom" min="0" value="0" /></div>
-              <div><label>Status</label><select id="mPedStatus"><option>Lunas</option><option>Belum Lunas</option></select></div>
+            <!-- FIELDS: PEDAGANG (KONSEP EXCEL: PENARIKAN 1 BULAN & REKAP TAHUNAN - TERPISAH DARI BKU) -->
+            <div id="fields-pedagang" class="master-section hidden">
+              <div class="pam-rt-card" style="background:#eff6ff;border-color:#93c5fd;">
+                <h4 style="color:#1e3a5f;"><span>1. Tambah / Edit Data Master Pedagang</span></h4>
+                <div class="pam-form-grid">
+                  <div>
+                    <label>Kategori Pedagang</label>
+                    <select id="mPedKategori">
+                      <option value="Pedagang Dalam">Pedagang Dalam</option>
+                      <option value="Pedagang Luar">Pedagang Luar</option>
+                    </select>
+                  </div>
+                  <div style="grid-column: span 2;"><label>Nama Pedagang / Usaha</label><input id="mPedNama" placeholder="Contoh: PAK DUDUNG / SOTO" /></div>
+                  <div><label>Tarif Iuran / Bulan (Rp)</label><input type="number" id="mPedTarif" min="0" value="0" /></div>
+                </div>
+                <small style="color:#475569;display:block;margin-top:6px;">Kosongkan Nama Pedagang jika hanya ingin mencatat pembayaran bulanan di bawah. Data Pedagang <b>tidak masuk</b> ke Buku Kas Umum (BKU).</small>
+              </div>
+
+              <div class="pam-rt-card" style="background:#f0fdfa;border-color:#99f6e4;">
+                <h4 style="color:#0f766e;"><span>2. Catat Pembayaran Iuran Bulanan Pedagang</span></h4>
+                <div class="pam-form-grid">
+                  <div>
+                    <label>Pilih Pedagang</label>
+                    <select id="mPedPayId" onchange="onSelectPedPay()">
+                      <option value="">-- Pilih Pedagang --</option>
+                    </select>
+                  </div>
+                  <div><label>Periode Bulan</label><input type="month" id="mPedPeriode" value="2027-01" /></div>
+                  <div><label>Tanggal Bayar</label><input type="date" id="mPedTgl" /></div>
+                  <div><label>Jumlah Dibayar (Rp)</label><input type="number" id="mPedDibayar" min="0" value="0" oninput="calcPedPreview()" /></div>
+                  <div>
+                    <label>Status Bayar</label>
+                    <select id="mPedStatus">
+                      <option value="Lunas">Lunas</option>
+                      <option value="Belum Lunas">Belum Lunas</option>
+                      <option value="Belum Bayar">Belum Bayar</option>
+                    </select>
+                  </div>
+                  <div><label>Paraf / Keterangan</label><input id="mPedKet" placeholder="Contoh: Tunai / Transfer" /></div>
+                </div>
+                <div id="pedPayPreview" style="font-size:11.5px;color:#475569;margin-top:6px;">Tarif: Rp 0 | Selisih/Tunggakan: Rp 0</div>
+              </div>
             </div>
 
             <div class="actions" style="margin-top:14px;">
@@ -660,22 +700,105 @@
         </div>
       </section>
 
-      <!-- TAB: PEDAGANG -->
+      <!-- TAB: PEDAGANG (KONSEP EXCEL: 3 SHEET) -->
       <section id="pane-pedagang" class="tab-pane hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <h3 id="titleListPedagang" style="margin:0;">Daftar Transaksi - Pengolahan Pedagang</h3>
+            <div>
+              <h3 id="titleListPedagang" style="margin:0;">Pengolahan Iuran Pedagang (Dalam &amp; Luar)</h3>
+              <small id="pedSubInfo" style="color:var(--muted);">Terpisah dari Buku Kas Umum (Uang Pemasukan &amp; Pengeluaran)</small>
+            </div>
             <div class="actions">
-              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('pedagang');">+ Input Pedagang</button>
-              <button class="excel sm" onclick="exportExcel('pedagang')">Unduh Excel</button>
+              <input type="month" id="pedMonthFilter" value="2027-01" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;" />
+              <select id="pedYearFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;">
+                <option value="2027">Tahun 2027</option>
+                <option value="2026">Tahun 2026</option>
+                <option value="2028">Tahun 2028</option>
+              </select>
+              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('pedagang');">+ Input / Bayar</button>
+              <button class="excel sm" onclick="exportExcel('pedagang')">Unduh Excel (3 Sheet)</button>
               <button class="navy sm" onclick="downloadPDF('pedagang')">Unduh PDF</button>
             </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Jenis</th><th>Pedagang</th><th>Keterangan</th><th class="num">Nominal</th><th>Status</th><th class="admin-only">Aksi</th></tr></thead>
-              <tbody id="pedBody"></tbody>
-            </table>
+
+          <div class="ped-subtabs no-print">
+            <button type="button" class="ped-subtab active" data-pedtab="bulan" onclick="switchPedSubTab('bulan', this)">1. Penarikan 1 Bulan</button>
+            <button type="button" class="ped-subtab" data-pedtab="tahun" onclick="switchPedSubTab('tahun', this)">2. Rekap 1 Tahun</button>
+            <button type="button" class="ped-subtab" data-pedtab="ringkasan" onclick="switchPedSubTab('ringkasan', this)">3. Ringkasan &amp; Grafik</button>
+          </div>
+
+          <!-- SUB-VIEW 1: PENARIKAN 1 BULAN -->
+          <div id="pedView-bulan" class="ped-view">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Nama Pedagang / Usaha</th>
+                    <th>Kategori</th>
+                    <th class="num">Tarif / Bulan (Rp)</th>
+                    <th class="center">Tgl Bayar</th>
+                    <th class="center">Status Bayar</th>
+                    <th class="num">Jumlah Dibayar (Rp)</th>
+                    <th class="num">Selisih / Tunggakan (Rp)</th>
+                    <th>Paraf / Keterangan</th>
+                    <th class="admin-only center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="pedBulanBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW 2: REKAP 1 TAHUN -->
+          <div id="pedView-tahun" class="ped-view hidden">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="center">No</th>
+                    <th>Nama Pedagang / Usaha</th>
+                    <th>Kategori</th>
+                    <th class="num">Tarif / Bln</th>
+                    <th class="num">Jan</th><th class="num">Feb</th><th class="num">Mar</th><th class="num">Apr</th>
+                    <th class="num">Mei</th><th class="num">Jun</th><th class="num">Jul</th><th class="num">Agu</th>
+                    <th class="num">Sep</th><th class="num">Okt</th><th class="num">Nov</th><th class="num">Des</th>
+                    <th class="num">Total Dibayar</th>
+                    <th class="num">Target Setahun</th>
+                    <th class="num">Selisih / Sisa</th>
+                    <th class="center">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="pedTahunBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW 3: RINGKASAN & GRAFIK -->
+          <div id="pedView-ringkasan" class="ped-view hidden">
+            <div class="grid-4" style="margin-bottom:12px;">
+              <div class="kpi-card"><div class="kpi-label">Total Pedagang</div><div id="pedKpiJml" class="kpi-val">0</div></div>
+              <div class="kpi-card" style="background:#0f766e;"><div class="kpi-label">Potensi / Tahun</div><div id="pedKpiPotensi" class="kpi-val">Rp 0</div></div>
+              <div class="kpi-card" style="background:#047857;"><div class="kpi-label">Realisasi Tahun</div><div id="pedKpiReal" class="kpi-val">Rp 0</div></div>
+              <div class="kpi-card" style="background:#b91c1c;"><div class="kpi-label">Sisa / Tunggakan</div><div id="pedKpiSisa" class="kpi-val">Rp 0</div></div>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kategori Pedagang</th>
+                    <th class="center">Jumlah Pedagang</th>
+                    <th class="num">Potensi / Bulan (Rp)</th>
+                    <th class="num">Potensi / Tahun (Rp)</th>
+                    <th class="num">Realisasi Tahun (Rp)</th>
+                    <th class="num">Sisa / Tunggakan (Rp)</th>
+                    <th class="num">Persentase Tercapai</th>
+                  </tr>
+                </thead>
+                <tbody id="pedRingkasanBody"></tbody>
+              </table>
+            </div>
+            <canvas id="chartPedagang" class="chart" width="900" height="260"></canvas>
           </div>
         </div>
       </section>
@@ -798,7 +921,7 @@
     const KEYS = {
       users: 'rw_sys_users_v12', profile: 'rw_sys_profile_v12', folders: 'rw_sys_folders_v12',
       session: 'rw_sys_session_v12', iuran: 'rw_sys_iuran_v12', pamsimas: 'rw_sys_pamsimas_v12', pamRt: 'rw_sys_pam_rt_v1', pamClosing: 'rw_sys_pam_closing_v1',
-      pedagang: 'rw_sys_pedagang_v12', kas: 'rw_sys_kas_v12', syncUrl: 'rw_sys_sync_url_v12',
+      pedagang: 'rw_sys_pedagang_v12', pedagangMaster: 'rw_sys_ped_master_v1', pedagangPay: 'rw_sys_ped_pay_v1', kas: 'rw_sys_kas_v12', syncUrl: 'rw_sys_sync_url_v12',
       updatedAt: 'rw_sys_updated_at_v12', lastSig: 'rw_sys_last_sig_v12'
     };
 
@@ -998,11 +1121,46 @@
           { id: 310, periode: '2026-12', tgl: '2026-12-20', ref: 'PAM-2612-10', jenis: 'keluar', nama: 'KOPI KANTOR 1 & 2', nominal: 300000, status: 'Lunas' }
         ]);
       }
-      if (!localStorage.getItem(KEYS.pedagang)) {
-        setJSON(KEYS.pedagang, [
-          { id: 401, tgl: '2026-11-30', ref: 'BKM-2611-010', jenis: 'masuk', nama: 'Pedagang Luar', ket: 'Hasil pengelolaan pedagang luar bulan November 2026', nominal: 4250000, status: 'Lunas' },
-          { id: 402, tgl: '2026-11-30', ref: 'BKM-2611-011', jenis: 'masuk', nama: 'Pedagang Dalam', ket: 'Hasil pengelolaan pedagang dalam bulan November 2026', nominal: 1000000, status: 'Lunas' }
+      if (!localStorage.getItem(KEYS.pedagangMaster)) {
+        setJSON(KEYS.pedagangMaster, [
+          { id: 701, kategori: 'Pedagang Dalam', nama: 'PAK DUDUNG', tarif: 200000 },
+          { id: 702, kategori: 'Pedagang Dalam', nama: 'WARTEG RUJAK GADO2', tarif: 150000 },
+          { id: 703, kategori: 'Pedagang Dalam', nama: 'KELAPA', tarif: 150000 },
+          { id: 704, kategori: 'Pedagang Dalam', nama: 'SERVIS', tarif: 150000 },
+          { id: 705, kategori: 'Pedagang Dalam', nama: 'JUS', tarif: 150000 },
+          { id: 706, kategori: 'Pedagang Dalam', nama: 'PECEL LELE', tarif: 200000 },
+          { id: 707, kategori: 'Pedagang Dalam', nama: 'TUKANG JAHIT', tarif: 150000 },
+          { id: 708, kategori: 'Pedagang Dalam', nama: 'KETOPRAK', tarif: 150000 },
+          { id: 709, kategori: 'Pedagang Dalam', nama: 'NASI KUNING', tarif: 150000 },
+          { id: 710, kategori: 'Pedagang Dalam', nama: 'GUDANG GARAM', tarif: 200000 },
+          { id: 711, kategori: 'Pedagang Dalam', nama: 'GUDANG PAK DE DAN ALI', tarif: 300000 },
+          { id: 712, kategori: 'Pedagang Dalam', nama: 'BENGKEL MANALU', tarif: 150000 },
+          { id: 713, kategori: 'Pedagang Dalam', nama: 'CUCIAN MOTOR', tarif: 200000 },
+          { id: 721, kategori: 'Pedagang Luar', nama: 'SOTO', tarif: 0 },
+          { id: 722, kategori: 'Pedagang Luar', nama: 'SATE', tarif: 0 },
+          { id: 723, kategori: 'Pedagang Luar', nama: 'KETOPRAK', tarif: 0 },
+          { id: 724, kategori: 'Pedagang Luar', nama: 'GORENGAN', tarif: 0 },
+          { id: 725, kategori: 'Pedagang Luar', nama: 'BUBUR KACANG IJO', tarif: 0 },
+          { id: 726, kategori: 'Pedagang Luar', nama: 'KRIPIK', tarif: 0 },
+          { id: 727, kategori: 'Pedagang Luar', nama: 'BEBEK', tarif: 0 },
+          { id: 728, kategori: 'Pedagang Luar', nama: 'BUBUR AYAM', tarif: 0 },
+          { id: 729, kategori: 'Pedagang Luar', nama: 'NASI UDUK', tarif: 0 },
+          { id: 730, kategori: 'Pedagang Luar', nama: 'NASGOR', tarif: 0 },
+          { id: 731, kategori: 'Pedagang Luar', nama: 'IKAN', tarif: 0 },
+          { id: 732, kategori: 'Pedagang Luar', nama: 'RUJAK', tarif: 0 },
+          { id: 733, kategori: 'Pedagang Luar', nama: 'CIKEN', tarif: 0 },
+          { id: 734, kategori: 'Pedagang Luar', nama: 'JAJAN', tarif: 0 },
+          { id: 735, kategori: 'Pedagang Luar', nama: 'BATAGOR', tarif: 0 },
+          { id: 736, kategori: 'Pedagang Luar', nama: 'MARTABAK', tarif: 0 },
+          { id: 737, kategori: 'Pedagang Luar', nama: 'SAYUR', tarif: 0 },
+          { id: 738, kategori: 'Pedagang Luar', nama: 'ROTI BAKAR', tarif: 0 },
+          { id: 739, kategori: 'Pedagang Luar', nama: 'AYAM POTONG', tarif: 0 },
+          { id: 740, kategori: 'Pedagang Luar', nama: 'ES JERUK', tarif: 0 },
+          { id: 741, kategori: 'Pedagang Luar', nama: 'NASI KUCING', tarif: 0 }
         ]);
+      }
+      if (!localStorage.getItem(KEYS.pedagangPay)) {
+        setJSON(KEYS.pedagangPay, []);
       }
     }
 
@@ -1016,7 +1174,7 @@
         updatedAt: Number(localStorage.getItem(KEYS.updatedAt) || Date.now()),
         users: getUsers(), profile: getProfile(), folders: getFolders(),
         iuran: getJSON(KEYS.iuran, []), pamsimas: getJSON(KEYS.pamsimas, []), pamRt: getJSON(KEYS.pamRt, []), pamClosing: getJSON(KEYS.pamClosing, []),
-        pedagang: getJSON(KEYS.pedagang, []), kas: getJSON(KEYS.kas, [])
+        pedagang: getJSON(KEYS.pedagang, []), pedagangMaster: getJSON(KEYS.pedagangMaster, []), pedagangPay: getJSON(KEYS.pedagangPay, []), kas: getJSON(KEYS.kas, [])
       };
     }
 
@@ -1024,7 +1182,7 @@
       return JSON.stringify({
         p: data.profile?.nama, a: data.profile?.alamat, l: data.profile?.logo || '',
         f: data.folders,
-        n: [data.iuran?.length, data.pamsimas?.length, data.pamRt?.length, data.pamClosing?.length, data.pedagang?.length, data.kas?.length]
+        n: [data.iuran?.length, data.pamsimas?.length, data.pamRt?.length, data.pamClosing?.length, data.pedagangMaster?.length, data.pedagangPay?.length, data.kas?.length]
       });
     }
 
@@ -1038,6 +1196,8 @@
       if (Array.isArray(data.pamRt)) setJSON(KEYS.pamRt, data.pamRt);
       if (Array.isArray(data.pamClosing)) setJSON(KEYS.pamClosing, data.pamClosing);
       if (Array.isArray(data.pedagang)) setJSON(KEYS.pedagang, data.pedagang);
+      if (Array.isArray(data.pedagangMaster)) setJSON(KEYS.pedagangMaster, data.pedagangMaster);
+      if (Array.isArray(data.pedagangPay)) setJSON(KEYS.pedagangPay, data.pedagangPay);
       if (Array.isArray(data.kas)) setJSON(KEYS.kas, data.kas);
       localStorage.setItem(KEYS.updatedAt, String(Number(data.updatedAt || Date.now())));
       localStorage.setItem(KEYS.lastSig, snapshotSig(data));
@@ -1155,6 +1315,85 @@
       if (target === 'kas') syncPosFromKode();
       if (target === 'iuran') calcIuranMaster();
       if (target === 'pamsimas') calcPamMaster();
+      if (target === 'pedagang') { populatePedDropdown(); calcPedPreview(); }
+    }
+
+    
+    function switchPedSubTab(sub, btn) {
+      document.querySelectorAll('.ped-view').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.ped-subtab').forEach(el => el.classList.remove('active'));
+      const view = document.getElementById('pedView-' + sub);
+      if (view) view.classList.remove('hidden');
+      if (btn) btn.classList.add('active');
+      if (sub === 'ringkasan') renderAll();
+    }
+
+    function populatePedDropdown() {
+      const sel = document.getElementById('mPedPayId');
+      if (!sel) return;
+      const curVal = sel.value;
+      const list = getJSON(KEYS.pedagangMaster, []);
+      sel.innerHTML = '<option value="">-- Pilih Pedagang --</option>' +
+        list.map(p => `<option value="${p.id}">[${p.kategori === 'Pedagang Dalam' ? 'Dalam' : 'Luar'}] ${p.nama} (${fmtRp(p.tarif)})</option>`).join('');
+      if (curVal) sel.value = curVal;
+    }
+
+    function onSelectPedPay() {
+      const id = Number(document.getElementById('mPedPayId')?.value || 0);
+      const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === id);
+      if (p) {
+        document.getElementById('mPedDibayar').value = p.tarif || 0;
+        document.getElementById('mPedStatus').value = (p.tarif || 0) > 0 ? 'Lunas' : 'Belum Bayar';
+      }
+      calcPedPreview();
+    }
+
+    function calcPedPreview() {
+      const id = Number(document.getElementById('mPedPayId')?.value || 0);
+      const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === id);
+      const tarif = p ? (p.tarif || 0) : 0;
+      const dibayar = Math.max(0, +document.getElementById('mPedDibayar')?.value || 0);
+      const sisa = Math.max(0, tarif - dibayar);
+      const prev = document.getElementById('pedPayPreview');
+      if (prev) prev.textContent = `Tarif: ${fmtRp(tarif)} | Dibayar: ${fmtRp(dibayar)} | Selisih/Tunggakan: ${fmtRp(sisa)}`;
+    }
+
+    function editPedMaster(id) {
+      const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === id);
+      if (!p) return;
+      EDIT_STATE = { folder: 'pedagangMaster', id };
+      openTab('input', document.querySelector('[data-tab=input]'));
+      document.getElementById('masterTarget').value = 'pedagang';
+      document.getElementById('masterTarget').disabled = true;
+      switchMasterForm();
+      document.getElementById('mPedKategori').value = p.kategori;
+      document.getElementById('mPedNama').value = p.nama;
+      document.getElementById('mPedTarif').value = p.tarif || 0;
+      document.getElementById('mPedPayId').value = '';
+      document.getElementById('masterSubmitBtn').textContent = 'Update Pedagang';
+      document.getElementById('masterCancelBtn').classList.remove('hidden');
+      document.getElementById('masterEditBanner').classList.remove('hidden');
+    }
+
+    function quickPayPed(id) {
+      const periode = document.getElementById('pedMonthFilter')?.value || '2027-01';
+      openTab('input', document.querySelector('[data-tab=input]'));
+      document.getElementById('masterTarget').value = 'pedagang';
+      document.getElementById('masterTarget').disabled = false;
+      switchMasterForm();
+      populatePedDropdown();
+      document.getElementById('mPedPayId').value = String(id);
+      document.getElementById('mPedPeriode').value = periode;
+      onSelectPedPay();
+    }
+
+    function delPedMaster(id) {
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      if (!confirm('Hapus pedagang ini beserta riwayat pembayarannya?')) return;
+      setJSON(KEYS.pedagangMaster, getJSON(KEYS.pedagangMaster, []).filter(x => x.id !== id));
+      setJSON(KEYS.pedagangPay, getJSON(KEYS.pedagangPay, []).filter(x => x.pedagangId !== id));
+      renderAll(); pushToCloud();
     }
 
     function syncPosFromKode() {
@@ -1487,21 +1726,39 @@
         }
 
         if (!savedAny) return alert('Silakan isi minimal salah satu bagian PAMSIMAS (Rekap Closing, Rincian RT, atau Kas Operasional).');
-            } else if (target === 'pedagang') {
-        const nom = +document.getElementById('mPedNom').value || 0;
-        if (!nom) return alert('Nominal harus lebih dari 0.');
-        const payload = {
-          id: newId, tgl: document.getElementById('mPedTgl').value, ref: document.getElementById('mPedRef').value.trim() || '-',
-          jenis: document.getElementById('mPedJenis').value, nama: document.getElementById('mPedNama').value.trim(),
-          ket: document.getElementById('mPedKet').value.trim(), nominal: nom, status: document.getElementById('mPedStatus').value
-        };
-        const list = getJSON(KEYS.pedagang, []);
-        setJSON(KEYS.pedagang, isEdit ? list.map(x => x.id === newId ? payload : x) : [...list, payload]);
-        if (autoBku && payload.status === 'Lunas') {
-          const kasList = getJSON(KEYS.kas, []);
-          kasList.push({ id: Date.now() + 1, tgl: payload.tgl, ref: payload.ref, kode: payload.jenis === 'masuk' ? '3' : '4', jenis: payload.jenis, kategori: payload.jenis === 'masuk' ? 'Pengelolaan Usaha RW. 11' : 'Operasional & Kegiatan RW', ket: `Pedagang (${payload.nama}): ${payload.ket}`, nominal: nom });
-          setJSON(KEYS.kas, kasList);
+            } else if (target === 'pedagang' || target === 'pedagangMaster') {
+        let savedAny = false;
+        const namaPed = document.getElementById('mPedNama').value.trim();
+        if (namaPed) {
+          const payloadM = {
+            id: (isEdit && EDIT_STATE.folder === 'pedagangMaster') ? EDIT_STATE.id : Date.now(),
+            kategori: document.getElementById('mPedKategori').value,
+            nama: namaPed.toUpperCase(),
+            tarif: Math.max(0, +document.getElementById('mPedTarif').value || 0)
+          };
+          const mList = getJSON(KEYS.pedagangMaster, []);
+          setJSON(KEYS.pedagangMaster, (isEdit && EDIT_STATE.folder === 'pedagangMaster') ? mList.map(x => x.id === EDIT_STATE.id ? payloadM : x) : [...mList, payloadM]);
+          savedAny = true;
         }
+        const payPedId = Number(document.getElementById('mPedPayId').value || 0);
+        if (payPedId) {
+          const periode = document.getElementById('mPedPeriode').value || '2027-01';
+          const payloadP = {
+            id: Date.now() + 5,
+            periode,
+            pedagangId: payPedId,
+            tglBayar: document.getElementById('mPedTgl').value,
+            dibayar: Math.max(0, +document.getElementById('mPedDibayar').value || 0),
+            status: document.getElementById('mPedStatus').value,
+            ket: document.getElementById('mPedKet').value.trim()
+          };
+          let pList = getJSON(KEYS.pedagangPay, []).filter(x => !(x.pedagangId === payPedId && x.periode === periode));
+          pList.push(payloadP);
+          setJSON(KEYS.pedagangPay, pList);
+          savedAny = true;
+        }
+        if (!savedAny) return alert('Isi Nama Pedagang baru atau pilih Pedagang untuk mencatat pembayaran bulanan.');
+        // Catatan: Data pedagang sengaja TIDAK dimasukkan ke Buku Kas Umum (BKU / Uang Pemasukan & Pengeluaran)
       }
 
       cancelMasterEdit(); renderAll(); pushToCloud(); showToast('Laporan tersimpan & disinkronkan.');
@@ -1713,7 +1970,92 @@
           return `<tr><td>${x.nama}</td><td class="num masuk">${m ? fmtRp(m) : '-'}</td><td class="num keluar">${k ? fmtRp(k) : '-'}</td><td class="num"><b>${fmtRp(pamRun)}</b></td>${actCell('pamsimas', x.id)}</tr>`;
         }).join('') + `<tr class="pam-sub-total"><td>TOTAL</td><td class="num masuk">${fmtRp(pamTotM)}</td><td class="num keluar">${fmtRp(pamTotK)}</td><td class="num">${fmtRp(pamRun)}</td>${isAdmin ? '<td class="admin-only">-</td>' : ''}</tr>`;
       }
-      document.getElementById('pedBody').innerHTML = ped.map((x,i)=>`<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="${x.jenis}">${x.jenis==='masuk'?'Pemasukan':'Pengeluaran'}</td><td>${x.nama}</td><td>${x.ket}</td><td class="num">${fmtRp(x.nominal)}</td><td><span class="badge ${x.status==='Lunas'?'badge-ok':'badge-no'}">${x.status}</span></td>${actCell('pedagang',x.id)}</tr>`).join('');
+      // Render Pengolahan Pedagang (Konsep Excel: 1 Bulan, 1 Tahun, Ringkasan & Grafik)
+      const pedMaster = getJSON(KEYS.pedagangMaster, []);
+      const pedPay = getJSON(KEYS.pedagangPay, []);
+      const pedMonth = document.getElementById('pedMonthFilter')?.value || '2027-01';
+      const pedYear = document.getElementById('pedYearFilter')?.value || '2027';
+      const pedDalam = pedMaster.filter(x => x.kategori === 'Pedagang Dalam');
+      const pedLuar = pedMaster.filter(x => x.kategori === 'Pedagang Luar');
+
+      const renderBulanGroup = (label, list) => {
+        let gTarif = 0, gBayar = 0, gSisa = 0;
+        const rows = list.map((p, i) => {
+          const pay = pedPay.find(y => y.pedagangId === p.id && y.periode === pedMonth);
+          const dibayar = pay ? (pay.dibayar || 0) : 0;
+          const sisa = Math.max(0, (p.tarif || 0) - dibayar);
+          const status = pay ? pay.status : 'Belum Bayar';
+          gTarif += (p.tarif || 0); gBayar += dibayar; gSisa += sisa;
+          const badgeCls = status === 'Lunas' ? 'badge-ok' : 'badge-no';
+          const aksi = isAdmin ? `<td class="admin-only center"><div class="actions" style="justify-content:center;gap:4px;"><button class="sm" style="padding:3px 7px;min-height:26px;font-size:11px;" onclick="quickPayPed(${p.id})">Bayar</button><button class="warn sm" style="padding:3px 7px;min-height:26px;font-size:11px;" onclick="editPedMaster(${p.id})">Edit</button><button class="danger sm" style="padding:3px 7px;min-height:26px;font-size:11px;" onclick="delPedMaster(${p.id})">Hapus</button></div></td>` : '';
+          return `<tr><td class="center">${i+1}</td><td><b>${p.nama}</b></td><td>${p.kategori}</td><td class="num">${fmtRp(p.tarif||0)}</td><td class="center">${pay?.tglBayar || '-'}</td><td class="center"><span class="badge ${badgeCls}">${status}</span></td><td class="num">${fmtRp(dibayar)}</td><td class="num">${fmtRp(sisa)}</td><td>${pay?.ket || '-'}</td>${aksi}</tr>`;
+        }).join('');
+        return {
+          html: `<tr class="ped-cat-row"><td colspan="${isAdmin?10:9}">${label} (${list.length} Pedagang)</td></tr>` + rows +
+            `<tr class="ped-subtot-row"><td colspan="3">SUBTOTAL ${label.toUpperCase()}</td><td class="num">${fmtRp(gTarif)}</td><td></td><td></td><td class="num">${fmtRp(gBayar)}</td><td class="num">${fmtRp(gSisa)}</td><td colspan="${isAdmin?2:1}"></td></tr>`,
+          tarif: gTarif, bayar: gBayar, sisa: gSisa
+        };
+      };
+      const bDalam = renderBulanGroup('A. Pedagang Dalam', pedDalam);
+      const bLuar = renderBulanGroup('B. Pedagang Luar', pedLuar);
+      const pedBulanEl = document.getElementById('pedBulanBody');
+      if (pedBulanEl) {
+        pedBulanEl.innerHTML = bDalam.html + bLuar.html +
+          `<tr class="total-row"><td colspan="3">TOTAL KESELURUHAN (${pedMaster.length} Pedagang)</td><td class="num">${fmtRp(bDalam.tarif+bLuar.tarif)}</td><td></td><td></td><td class="num">${fmtRp(bDalam.bayar+bLuar.bayar)}</td><td class="num">${fmtRp(bDalam.sisa+bLuar.sisa)}</td><td colspan="${isAdmin?2:1}"></td></tr>`;
+      }
+
+      const renderTahunGroup = (label, list) => {
+        let gMonths = Array(12).fill(0), gBayar = 0, gTarget = 0, gSisa = 0;
+        const rows = list.map((p, i) => {
+          const months = Array.from({ length: 12 }, (_, m) => {
+            const per = `${pedYear}-${String(m+1).padStart(2,'0')}`;
+            const pay = pedPay.find(y => y.pedagangId === p.id && y.periode === per);
+            return pay ? (pay.dibayar || 0) : 0;
+          });
+          months.forEach((v, idx) => gMonths[idx] += v);
+          const totBayar = months.reduce((a,b) => a+b, 0);
+          const target = (p.tarif || 0) * 12;
+          const sisa = Math.max(0, target - totBayar);
+          gBayar += totBayar; gTarget += target; gSisa += sisa;
+          const st = target === 0 ? 'Belum Diatur' : (sisa === 0 ? 'Lunas' : 'Belum Lunas');
+          return `<tr><td class="center">${i+1}</td><td><b>${p.nama}</b></td><td>${p.kategori}</td><td class="num">${fmtRp(p.tarif||0)}</td>${months.map(v=>`<td class="num">${v?fmtRp(v):'-'}</td>`).join('')}<td class="num"><b>${fmtRp(totBayar)}</b></td><td class="num">${fmtRp(target)}</td><td class="num">${fmtRp(sisa)}</td><td class="center"><span class="badge ${st==='Lunas'?'badge-ok':'badge-no'}">${st}</span></td></tr>`;
+        }).join('');
+        return {
+          html: `<tr class="ped-cat-row"><td colspan="20">${label} (${list.length} Pedagang)</td></tr>` + rows +
+            `<tr class="ped-subtot-row"><td colspan="4">SUBTOTAL ${label.toUpperCase()}</td>${gMonths.map(v=>`<td class="num">${v?fmtRp(v):'-'}</td>`).join('')}<td class="num">${fmtRp(gBayar)}</td><td class="num">${fmtRp(gTarget)}</td><td class="num">${fmtRp(gSisa)}</td><td></td></tr>`,
+          months: gMonths, bayar: gBayar, target: gTarget, sisa: gSisa
+        };
+      };
+      const tDalam = renderTahunGroup('A. Pedagang Dalam', pedDalam);
+      const tLuar = renderTahunGroup('B. Pedagang Luar', pedLuar);
+      const pedTahunEl = document.getElementById('pedTahunBody');
+      if (pedTahunEl) {
+        const gtMonths = tDalam.months.map((v,i) => v + tLuar.months[i]);
+        pedTahunEl.innerHTML = tDalam.html + tLuar.html +
+          `<tr class="total-row"><td colspan="4">TOTAL KESELURUHAN (${pedMaster.length} Pedagang)</td>${gtMonths.map(v=>`<td class="num">${v?fmtRp(v):'-'}</td>`).join('')}<td class="num">${fmtRp(tDalam.bayar+tLuar.bayar)}</td><td class="num">${fmtRp(tDalam.target+tLuar.target)}</td><td class="num">${fmtRp(tDalam.sisa+tLuar.sisa)}</td><td></td></tr>`;
+      }
+
+      const potBlnD = pedDalam.reduce((a,b)=>a+(b.tarif||0),0);
+      const potBlnL = pedLuar.reduce((a,b)=>a+(b.tarif||0),0);
+      const potThnD = potBlnD * 12, potThnL = potBlnL * 12;
+      const realD = tDalam.bayar, realL = tLuar.bayar;
+      const sisaD = Math.max(0, potThnD - realD), sisaL = Math.max(0, potThnL - realL);
+      const pctD = potThnD > 0 ? ((realD/potThnD)*100).toFixed(1) + '%' : '0%';
+      const pctL = potThnL > 0 ? ((realL/potThnL)*100).toFixed(1) + '%' : '0%';
+      const pctAll = (potThnD+potThnL) > 0 ? (((realD+realL)/(potThnD+potThnL))*100).toFixed(1) + '%' : '0%';
+      const pedRingEl = document.getElementById('pedRingkasanBody');
+      if (pedRingEl) {
+        pedRingEl.innerHTML = `
+          <tr><td><b>Pedagang Dalam</b></td><td class="center">${pedDalam.length}</td><td class="num">${fmtRp(potBlnD)}</td><td class="num">${fmtRp(potThnD)}</td><td class="num masuk">${fmtRp(realD)}</td><td class="num keluar">${fmtRp(sisaD)}</td><td class="num">${pctD}</td></tr>
+          <tr><td><b>Pedagang Luar</b></td><td class="center">${pedLuar.length}</td><td class="num">${fmtRp(potBlnL)}</td><td class="num">${fmtRp(potThnL)}</td><td class="num masuk">${fmtRp(realL)}</td><td class="num keluar">${fmtRp(sisaL)}</td><td class="num">${pctL}</td></tr>
+          <tr class="total-row"><td>TOTAL KESELURUHAN</td><td class="center">${pedMaster.length}</td><td class="num">${fmtRp(potBlnD+potBlnL)}</td><td class="num">${fmtRp(potThnD+potThnL)}</td><td class="num">${fmtRp(realD+realL)}</td><td class="num">${fmtRp(sisaD+sisaL)}</td><td class="num">${pctAll}</td></tr>`;
+      }
+      if (document.getElementById('pedKpiJml')) document.getElementById('pedKpiJml').textContent = pedMaster.length;
+      if (document.getElementById('pedKpiPotensi')) document.getElementById('pedKpiPotensi').textContent = fmtRp(potThnD + potThnL);
+      if (document.getElementById('pedKpiReal')) document.getElementById('pedKpiReal').textContent = fmtRp(realD + realL);
+      if (document.getElementById('pedKpiSisa')) document.getElementById('pedKpiSisa').textContent = fmtRp(sisaD + sisaL);
+      drawBarChart('chartPedagang', ['Pedagang Dalam', 'Pedagang Luar'], [potThnD, potThnL], [realD, realL]);
+      populatePedDropdown();
 
       // Render BKU
       let runSaldo=0, totM=0, totK=0;
@@ -2111,17 +2453,65 @@
         );
         XLSX.utils.book_append_sheet(wb, ws, 'Air PAMSIMAS');
       } else if (folder === 'pedagang') {
-        let tNom=0;
-        const rows = ped.map((x,i) => { tNom += (x.jenis==='masuk'?x.nominal:-x.nominal); return [i+1, x.tgl, x.ref||'-', x.jenis==='masuk'?'Pemasukan':'Pengeluaran', x.nama, x.ket, x.nominal||0, x.status||'-']; });
-        const ws = buildExcelSheet(
-          `LAPORAN ${f.pedagang}`, `Total Transaksi: ${ped.length}`,
-          ['No','Tanggal','No. Bukti','Jenis','Pedagang','Keterangan','Nominal','Status'],
-          rows,
-          ['','','','','','SALDO BERSIH', tNom, ''],
-          [6, 13, 16, 14, 24, 36, 18, 14],
-          [6], 7
+        const pedMaster = getJSON(KEYS.pedagangMaster, []);
+        const pedPay = getJSON(KEYS.pedagangPay, []);
+        const pedMonth = document.getElementById('pedMonthFilter')?.value || '2027-01';
+        const pedYear = document.getElementById('pedYearFilter')?.value || '2027';
+        const pRows1 = pedMaster.map((p, i) => {
+          const pay = pedPay.find(y => y.pedagangId === p.id && y.periode === pedMonth);
+          const dib = pay ? (pay.dibayar || 0) : 0;
+          const sisa = Math.max(0, (p.tarif || 0) - dib);
+          return [i+1, p.nama, p.kategori, p.tarif||0, pay?.tglBayar||'-', pay?.status||'Belum Bayar', dib, sisa, pay?.ket||'-'];
+        });
+        const ws1 = buildExcelSheet(
+          `DAFTAR PENARIKAN IURAN PEDAGANG (DALAM & LUAR) - ${pedMonth}`, 'Terpisah dari Buku Kas Umum (BKU)',
+          ['No','Nama Pedagang / Usaha','Kategori','Tarif / Bulan (Rp)','Tgl Bayar','Status Bayar','Jumlah Dibayar (Rp)','Selisih / Tunggakan (Rp)','Paraf / Keterangan'],
+          pRows1,
+          ['TOTAL','','', pedMaster.reduce((a,b)=>a+(b.tarif||0),0), '', '', pRows1.reduce((a,r)=>a+r[6],0), pRows1.reduce((a,r)=>a+r[7],0), ''],
+          [6, 26, 18, 18, 14, 15, 18, 20, 20],
+          [3,6,7], 5
         );
-        XLSX.utils.book_append_sheet(wb, ws, 'Pedagang');
+        XLSX.utils.book_append_sheet(wb, ws1, 'Penarikan 1 Bulan');
+
+        const pRows2 = pedMaster.map((p, i) => {
+          const ms = Array.from({length:12}, (_, m) => {
+            const per = `${pedYear}-${String(m+1).padStart(2,'0')}`;
+            const pay = pedPay.find(y => y.pedagangId === p.id && y.periode === per);
+            return pay ? (pay.dibayar || 0) : 0;
+          });
+          const totB = ms.reduce((a,b)=>a+b,0);
+          const tgt = (p.tarif||0)*12;
+          const sisa = Math.max(0, tgt - totB);
+          return [i+1, p.nama, p.kategori, p.tarif||0, ...ms, totB, tgt, sisa, tgt===0?'Belum Diatur':(sisa===0?'Lunas':'Belum Lunas')];
+        });
+        const ws2 = buildExcelSheet(
+          `REKAPITULASI PENARIKAN IURAN PEDAGANG - TAHUN ${pedYear}`, 'Periode: Januari - Desember',
+          ['No','Nama Pedagang / Usaha','Kategori','Tarif / Bln','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des','Total Dibayar','Target Setahun','Selisih / Sisa','Status'],
+          pRows2,
+          [],
+          [6, 24, 16, 14, 12,12,12,12,12,12,12,12,12,12,12,12, 16,16,16, 14],
+          [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18], 19
+        );
+        XLSX.utils.book_append_sheet(wb, ws2, `Rekap 1 Tahun ${pedYear}`);
+
+        const pdD = pedMaster.filter(x=>x.kategori==='Pedagang Dalam');
+        const pdL = pedMaster.filter(x=>x.kategori==='Pedagang Luar');
+        const pBlnD = pdD.reduce((a,b)=>a+(b.tarif||0),0), pBlnL = pdL.reduce((a,b)=>a+(b.tarif||0),0);
+        const rD = pedPay.filter(y=>y.periode.startsWith(pedYear) && pdD.some(p=>p.id===y.pedagangId)).reduce((a,b)=>a+(b.dibayar||0),0);
+        const rL = pedPay.filter(y=>y.periode.startsWith(pedYear) && pdL.some(p=>p.id===y.pedagangId)).reduce((a,b)=>a+(b.dibayar||0),0);
+        const pRows3 = [
+          ['Pedagang Dalam', pdD.length, pBlnD, pBlnD*12, rD, Math.max(0,pBlnD*12-rD), pBlnD*12>0?((rD/(pBlnD*12))*100).toFixed(1)+'%':'0%'],
+          ['Pedagang Luar', pdL.length, pBlnL, pBlnL*12, rL, Math.max(0,pBlnL*12-rL), pBlnL*12>0?((rL/(pBlnL*12))*100).toFixed(1)+'%':'0%']
+        ];
+        const ws3 = buildExcelSheet(
+          `RINGKASAN PENERIMAAN IURAN PEDAGANG (TAHUN ${pedYear})`, 'Otomatis terhubung dengan Penarikan 1 Bulan & Rekap 1 Tahun',
+          ['Kategori Pedagang','Jumlah Pedagang','Potensi / Bulan (Rp)','Potensi / Tahun (Rp)','Realisasi Tahun (Rp)','Sisa / Tunggakan (Rp)','Persentase Tercapai'],
+          pRows3,
+          ['TOTAL KESELURUHAN', pedMaster.length, pBlnD+pBlnL, (pBlnD+pBlnL)*12, rD+rL, Math.max(0,(pBlnD+pBlnL)*12-(rD+rL)), (pBlnD+pBlnL)*12>0?(((rD+rL)/((pBlnD+pBlnL)*12))*100).toFixed(1)+'%':'0%'],
+          [22, 16, 20, 20, 20, 20, 18],
+          [1,2,3,4,5]
+        );
+        XLSX.utils.book_append_sheet(wb, ws3, 'Ringkasan');
       } else {
         const { rows: grp, totM, totK } = makeRekapData();
         const rekapRows = grp.map(r => {
