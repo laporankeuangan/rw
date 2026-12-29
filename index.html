@@ -104,6 +104,12 @@
     .msg.ok { color: #047857; }
     canvas.chart { width: 100%; max-height: 300px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
 
+    /* Modal Pedagang */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-card { width: 100%; max-width: 560px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 18px 40px rgba(15,23,42,0.25); max-height: 92dvh; overflow-y: auto; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .modal-head h3 { margin: 0; font-size: 15px; color: var(--navy); }
+
     /* PDF Stage */
     #pdfStageWrap { position: fixed; left: -99999px; top: 0; width: 1122px; background: #ffffff; color: #0f172a; z-index: -1; }
     .pdf-sheet { width: 1122px; padding: 22px 30px; background: #ffffff; color: #0f172a; }
@@ -137,6 +143,7 @@
     .ped-subtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
     .ped-subtab { background: #f8fafc; color: var(--navy); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .ped-subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ped-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
     tr.ped-cat-row td { background: #e0f2fe; color: #0c4a6e; font-weight: 700; font-size: 12px; }
     tr.ped-subtot-row td { background: #f1f5f9; font-weight: 700; color: #0f172a; }
 
@@ -157,7 +164,7 @@
 
     @media print {
       body { background: #fff; }
-      .topbar, .tabs, .toast, #loginView, #appView > main { display: none !important; }
+      .topbar, .tabs, .toast, #loginView, #appView > main, .modal-backdrop { display: none !important; }
       #pdfStageWrap { position: static; left: auto; width: 100%; z-index: 1; }
       .pdf-sheet { width: 100%; padding: 12px; }
     }
@@ -165,7 +172,7 @@
 </head>
 <body>
 
-  <!-- LOGIN (Tanpa kolom username terlihat) -->
+  <!-- LOGIN -->
   <section id="loginView" class="login-wrap">
     <div class="login-card">
       <img id="loginLogo" class="logo-img hidden" alt="Logo RW" />
@@ -257,7 +264,7 @@
         </div>
       </section>
 
-      <!-- TAB: INPUT TERPUSAT (1 PINTU / 1 FOLDER) -->
+      <!-- TAB: INPUT TERPUSAT -->
       <section id="pane-input" class="tab-pane hidden admin-only">
         <div class="card">
           <h3 style="margin-bottom:6px;">Form Input Laporan Terpusat (1 Pintu)</h3>
@@ -407,12 +414,15 @@
                   </div>
                   <div style="grid-column: span 2;"><label>Nama Pedagang / Usaha</label><input id="mPedNama" placeholder="Contoh: PAK DUDUNG / SOTO" /></div>
                   <div><label>Tarif Iuran / Bulan (Rp)</label><input type="number" id="mPedTarif" min="0" value="0" /></div>
+                  <div><label>No. HP / Kontak</label><input id="mPedKontak" placeholder="0812..." /></div>
+                  <div><label>Lokasi / Lapak</label><input id="mPedLokasi" placeholder="Gerbang / Blok A" /></div>
+                  <div style="grid-column: span 2;"><label>Catatan Pedagang</label><input id="mPedCatatan" placeholder="Opsional" /></div>
                 </div>
                 <small style="color:#475569;display:block;margin-top:6px;">Kosongkan Nama Pedagang jika hanya ingin mencatat pembayaran bulanan di bawah. Data Pedagang <b>tidak masuk</b> ke Buku Kas Umum (BKU).</small>
               </div>
 
               <div class="pam-rt-card" style="background:#f0fdfa;border-color:#99f6e4;">
-                <h4 style="color:#0f766e;"><span>2. Catat Pembayaran Iuran Bulanan Pedagang</span></h4>
+                <h4 style="color:#0f766e;"><span>2. Catat / Edit Pembayaran Iuran Bulanan Pedagang</span></h4>
                 <div class="pam-form-grid">
                   <div>
                     <label>Pilih Pedagang</label>
@@ -420,7 +430,7 @@
                       <option value="">-- Pilih Pedagang --</option>
                     </select>
                   </div>
-                  <div><label>Periode Bulan</label><input type="month" id="mPedPeriode" value="2027-01" /></div>
+                  <div><label>Periode Bulan</label><input type="month" id="mPedPeriode" value="2027-01" onchange="onSelectPedPay()" /></div>
                   <div><label>Tanggal Bayar</label><input type="date" id="mPedTgl" /></div>
                   <div><label>Jumlah Dibayar (Rp)</label><input type="number" id="mPedDibayar" min="0" value="0" oninput="calcPedPreview()" /></div>
                   <div>
@@ -691,7 +701,7 @@
         </div>
       </section>
 
-      <!-- TAB: PEDAGANG (KONSEP EXCEL: 3 SHEET) -->
+      <!-- TAB: PEDAGANG -->
       <section id="pane-pedagang" class="tab-pane hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
@@ -706,16 +716,27 @@
                 <option value="2026">Tahun 2026</option>
                 <option value="2028">Tahun 2028</option>
               </select>
-              <button class="admin-only sm" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('pedagang');">+ Input / Bayar</button>
+              <button class="admin-only sm" onclick="openPedModal('add')">+ Tambah Pedagang</button>
+              <button class="admin-only sm navy" onclick="openTab('input', document.querySelector('[data-tab=input]')); setMasterTarget('pedagang');">+ Input / Bayar (1 Pintu)</button>
               <button class="excel sm" onclick="exportExcel('pedagang')">Unduh Excel (3 Sheet)</button>
               <button class="navy sm" onclick="downloadPDF('pedagang')">Unduh PDF</button>
             </div>
           </div>
 
-          <div class="ped-subtabs no-print">
-            <button type="button" class="ped-subtab active" data-pedtab="bulan" onclick="switchPedSubTab('bulan', this)">1. Penarikan 1 Bulan</button>
-            <button type="button" class="ped-subtab" data-pedtab="tahun" onclick="switchPedSubTab('tahun', this)">2. Rekap 1 Tahun</button>
-            <button type="button" class="ped-subtab" data-pedtab="ringkasan" onclick="switchPedSubTab('ringkasan', this)">3. Ringkasan &amp; Grafik</button>
+          <div class="ped-toolbar no-print">
+            <div class="actions" style="flex:1 1 320px;">
+              <input id="pedSearchInput" placeholder="Cari nama pedagang, lapak, atau no HP..." oninput="renderAll()" style="max-width:280px;min-height:32px;padding:5px 9px;font-size:12.5px;" />
+              <select id="pedCatFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:5px 8px;font-size:12.5px;">
+                <option value="all">Semua Kategori</option>
+                <option value="Pedagang Dalam">Pedagang Dalam</option>
+                <option value="Pedagang Luar">Pedagang Luar</option>
+              </select>
+            </div>
+            <div class="ped-subtabs" style="margin:0;">
+              <button type="button" class="ped-subtab active" data-pedtab="bulan" onclick="switchPedSubTab('bulan', this)">1. Penarikan 1 Bulan</button>
+              <button type="button" class="ped-subtab" data-pedtab="tahun" onclick="switchPedSubTab('tahun', this)">2. Rekap 1 Tahun</button>
+              <button type="button" class="ped-subtab" data-pedtab="ringkasan" onclick="switchPedSubTab('ringkasan', this)">3. Ringkasan &amp; Grafik</button>
+            </div>
           </div>
 
           <div id="pedView-bulan" class="ped-view">
@@ -726,6 +747,7 @@
                     <th class="center">No</th>
                     <th>Nama Pedagang / Usaha</th>
                     <th>Kategori</th>
+                    <th>Lokasi / Kontak</th>
                     <th class="num">Tarif / Bulan (Rp)</th>
                     <th class="center">Tgl Bayar</th>
                     <th class="center">Status Bayar</th>
@@ -791,7 +813,7 @@
         </div>
       </section>
 
-      <!-- TAB: PENGATURAN (KHUSUS ADMIN) -->
+      <!-- TAB: PENGATURAN -->
       <section id="pane-pengaturan" class="tab-pane hidden admin-only">
         <div class="grid-3">
           <div class="card">
@@ -842,6 +864,68 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT PEDAGANG -->
+  <div id="pedModal" class="modal-backdrop hidden" onclick="if(event.target===this) closePedModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="pedModalTitle">Tambah Pedagang Baru</h3>
+        <button type="button" class="secondary sm" onclick="closePedModal()">Tutup</button>
+      </div>
+      <form id="pedModalForm">
+        <input type="hidden" id="pedModalId" />
+        <div class="grid-form" style="margin-bottom:12px;">
+          <div>
+            <label>Kategori Pedagang</label>
+            <select id="pedModalKategori" required>
+              <option value="Pedagang Dalam">Pedagang Dalam</option>
+              <option value="Pedagang Luar">Pedagang Luar</option>
+            </select>
+          </div>
+          <div><label>Tarif Iuran / Bulan (Rp)</label><input type="number" id="pedModalTarif" min="0" value="0" required /></div>
+          <div style="grid-column: span 2;"><label>Nama Pedagang / Usaha</label><input id="pedModalNama" required placeholder="Contoh: PAK DUDUNG / SOTO" /></div>
+          <div><label>No. HP / Kontak</label><input id="pedModalKontak" placeholder="0812..." /></div>
+          <div><label>Lokasi / Lapak</label><input id="pedModalLokasi" placeholder="Gerbang / Blok A" /></div>
+          <div style="grid-column: span 2;"><label>Catatan</label><input id="pedModalCatatan" placeholder="Opsional" /></div>
+        </div>
+        <div class="actions" style="justify-content:flex-end;">
+          <button type="button" class="secondary" onclick="closePedModal()">Batal</button>
+          <button type="submit">Simpan Data Pedagang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT / BAYAR IURAN PEDAGANG -->
+  <div id="pedPayModal" class="modal-backdrop hidden" onclick="if(event.target===this) closePedPayModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="pedPayModalTitle">Edit / Catat Pembayaran Pedagang</h3>
+        <button type="button" class="secondary sm" onclick="closePedPayModal()">Tutup</button>
+      </div>
+      <form id="pedPayModalForm">
+        <input type="hidden" id="pedPayModalPedId" />
+        <div class="grid-form" style="margin-bottom:12px;">
+          <div><label>Periode Bulan</label><input type="month" id="pedPayModalPeriode" required /></div>
+          <div><label>Tanggal Bayar</label><input type="date" id="pedPayModalTgl" /></div>
+          <div><label>Jumlah Dibayar (Rp)</label><input type="number" id="pedPayModalDibayar" min="0" value="0" required /></div>
+          <div>
+            <label>Status Bayar</label>
+            <select id="pedPayModalStatus">
+              <option value="Lunas">Lunas</option>
+              <option value="Belum Lunas">Belum Lunas</option>
+              <option value="Belum Bayar">Belum Bayar</option>
+            </select>
+          </div>
+          <div style="grid-column: span 2;"><label>Paraf / Keterangan</label><input id="pedPayModalKet" placeholder="Contoh: Tunai / Transfer" /></div>
+        </div>
+        <div class="actions" style="justify-content:flex-end;">
+          <button type="button" class="secondary" onclick="closePedPayModal()">Batal</button>
+          <button type="submit">Simpan Pembayaran</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- STAGE PDF -->
@@ -1109,40 +1193,40 @@
       }
       if (!localStorage.getItem(KEYS.pedagangMaster)) {
         setJSON(KEYS.pedagangMaster, [
-          { id: 701, kategori: 'Pedagang Dalam', nama: 'PAK DUDUNG', tarif: 200000 },
-          { id: 702, kategori: 'Pedagang Dalam', nama: 'WARTEG RUJAK GADO2', tarif: 150000 },
-          { id: 703, kategori: 'Pedagang Dalam', nama: 'KELAPA', tarif: 150000 },
-          { id: 704, kategori: 'Pedagang Dalam', nama: 'SERVIS', tarif: 150000 },
-          { id: 705, kategori: 'Pedagang Dalam', nama: 'JUS', tarif: 150000 },
-          { id: 706, kategori: 'Pedagang Dalam', nama: 'PECEL LELE', tarif: 200000 },
-          { id: 707, kategori: 'Pedagang Dalam', nama: 'TUKANG JAHIT', tarif: 150000 },
-          { id: 708, kategori: 'Pedagang Dalam', nama: 'KETOPRAK', tarif: 150000 },
-          { id: 709, kategori: 'Pedagang Dalam', nama: 'NASI KUNING', tarif: 150000 },
-          { id: 710, kategori: 'Pedagang Dalam', nama: 'GUDANG GARAM', tarif: 200000 },
-          { id: 711, kategori: 'Pedagang Dalam', nama: 'GUDANG PAK DE DAN ALI', tarif: 300000 },
-          { id: 712, kategori: 'Pedagang Dalam', nama: 'BENGKEL MANALU', tarif: 150000 },
-          { id: 713, kategori: 'Pedagang Dalam', nama: 'CUCIAN MOTOR', tarif: 200000 },
-          { id: 721, kategori: 'Pedagang Luar', nama: 'SOTO', tarif: 0 },
-          { id: 722, kategori: 'Pedagang Luar', nama: 'SATE', tarif: 0 },
-          { id: 723, kategori: 'Pedagang Luar', nama: 'KETOPRAK', tarif: 0 },
-          { id: 724, kategori: 'Pedagang Luar', nama: 'GORENGAN', tarif: 0 },
-          { id: 725, kategori: 'Pedagang Luar', nama: 'BUBUR KACANG IJO', tarif: 0 },
-          { id: 726, kategori: 'Pedagang Luar', nama: 'KRIPIK', tarif: 0 },
-          { id: 727, kategori: 'Pedagang Luar', nama: 'BEBEK', tarif: 0 },
-          { id: 728, kategori: 'Pedagang Luar', nama: 'BUBUR AYAM', tarif: 0 },
-          { id: 729, kategori: 'Pedagang Luar', nama: 'NASI UDUK', tarif: 0 },
-          { id: 730, kategori: 'Pedagang Luar', nama: 'NASGOR', tarif: 0 },
-          { id: 731, kategori: 'Pedagang Luar', nama: 'IKAN', tarif: 0 },
-          { id: 732, kategori: 'Pedagang Luar', nama: 'RUJAK', tarif: 0 },
-          { id: 733, kategori: 'Pedagang Luar', nama: 'CIKEN', tarif: 0 },
-          { id: 734, kategori: 'Pedagang Luar', nama: 'JAJAN', tarif: 0 },
-          { id: 735, kategori: 'Pedagang Luar', nama: 'BATAGOR', tarif: 0 },
-          { id: 736, kategori: 'Pedagang Luar', nama: 'MARTABAK', tarif: 0 },
-          { id: 737, kategori: 'Pedagang Luar', nama: 'SAYUR', tarif: 0 },
-          { id: 738, kategori: 'Pedagang Luar', nama: 'ROTI BAKAR', tarif: 0 },
-          { id: 739, kategori: 'Pedagang Luar', nama: 'AYAM POTONG', tarif: 0 },
-          { id: 740, kategori: 'Pedagang Luar', nama: 'ES JERUK', tarif: 0 },
-          { id: 741, kategori: 'Pedagang Luar', nama: 'NASI KUCING', tarif: 0 }
+          { id: 701, kategori: 'Pedagang Dalam', nama: 'PAK DUDUNG', tarif: 200000, kontak: '', lokasi: '', catatan: '' },
+          { id: 702, kategori: 'Pedagang Dalam', nama: 'WARTEG RUJAK GADO2', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 703, kategori: 'Pedagang Dalam', nama: 'KELAPA', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 704, kategori: 'Pedagang Dalam', nama: 'SERVIS', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 705, kategori: 'Pedagang Dalam', nama: 'JUS', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 706, kategori: 'Pedagang Dalam', nama: 'PECEL LELE', tarif: 200000, kontak: '', lokasi: '', catatan: '' },
+          { id: 707, kategori: 'Pedagang Dalam', nama: 'TUKANG JAHIT', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 708, kategori: 'Pedagang Dalam', nama: 'KETOPRAK', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 709, kategori: 'Pedagang Dalam', nama: 'NASI KUNING', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 710, kategori: 'Pedagang Dalam', nama: 'GUDANG GARAM', tarif: 200000, kontak: '', lokasi: '', catatan: '' },
+          { id: 711, kategori: 'Pedagang Dalam', nama: 'GUDANG PAK DE DAN ALI', tarif: 300000, kontak: '', lokasi: '', catatan: '' },
+          { id: 712, kategori: 'Pedagang Dalam', nama: 'BENGKEL MANALU', tarif: 150000, kontak: '', lokasi: '', catatan: '' },
+          { id: 713, kategori: 'Pedagang Dalam', nama: 'CUCIAN MOTOR', tarif: 200000, kontak: '', lokasi: '', catatan: '' },
+          { id: 721, kategori: 'Pedagang Luar', nama: 'SOTO', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 722, kategori: 'Pedagang Luar', nama: 'SATE', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 723, kategori: 'Pedagang Luar', nama: 'KETOPRAK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 724, kategori: 'Pedagang Luar', nama: 'GORENGAN', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 725, kategori: 'Pedagang Luar', nama: 'BUBUR KACANG IJO', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 726, kategori: 'Pedagang Luar', nama: 'KRIPIK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 727, kategori: 'Pedagang Luar', nama: 'BEBEK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 728, kategori: 'Pedagang Luar', nama: 'BUBUR AYAM', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 729, kategori: 'Pedagang Luar', nama: 'NASI UDUK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 730, kategori: 'Pedagang Luar', nama: 'NASGOR', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 731, kategori: 'Pedagang Luar', nama: 'IKAN', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 732, kategori: 'Pedagang Luar', nama: 'RUJAK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 733, kategori: 'Pedagang Luar', nama: 'CIKEN', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 734, kategori: 'Pedagang Luar', nama: 'JAJAN', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 735, kategori: 'Pedagang Luar', nama: 'BATAGOR', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 736, kategori: 'Pedagang Luar', nama: 'MARTABAK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 737, kategori: 'Pedagang Luar', nama: 'SAYUR', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 738, kategori: 'Pedagang Luar', nama: 'ROTI BAKAR', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 739, kategori: 'Pedagang Luar', nama: 'AYAM POTONG', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 740, kategori: 'Pedagang Luar', nama: 'ES JERUK', tarif: 0, kontak: '', lokasi: '', catatan: '' },
+          { id: 741, kategori: 'Pedagang Luar', nama: 'NASI KUCING', tarif: 0, kontak: '', lokasi: '', catatan: '' }
         ]);
       }
       if (!localStorage.getItem(KEYS.pedagangPay)) {
@@ -1318,6 +1402,114 @@
       if (sub === 'ringkasan') renderAll();
     }
 
+    /* === FITUR PEDAGANG (MODAL TAMBAH/EDIT + MODAL BAYAR/EDIT) === */
+    function openPedModal(mode, id = null) {
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      const modal = document.getElementById('pedModal');
+      if (mode === 'edit' && id) {
+        const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('pedModalTitle').textContent = 'Edit Data Pedagang';
+        document.getElementById('pedModalId').value = p.id;
+        document.getElementById('pedModalKategori').value = p.kategori || 'Pedagang Dalam';
+        document.getElementById('pedModalNama').value = p.nama || '';
+        document.getElementById('pedModalTarif').value = p.tarif || 0;
+        document.getElementById('pedModalKontak').value = p.kontak || '';
+        document.getElementById('pedModalLokasi').value = p.lokasi || '';
+        document.getElementById('pedModalCatatan').value = p.catatan || '';
+      } else {
+        document.getElementById('pedModalTitle').textContent = 'Tambah Pedagang Baru';
+        document.getElementById('pedModalId').value = '';
+        document.getElementById('pedModalKategori').value = document.getElementById('pedCatFilter')?.value === 'Pedagang Luar' ? 'Pedagang Luar' : 'Pedagang Dalam';
+        document.getElementById('pedModalNama').value = '';
+        document.getElementById('pedModalTarif').value = 0;
+        document.getElementById('pedModalKontak').value = '';
+        document.getElementById('pedModalLokasi').value = '';
+        document.getElementById('pedModalCatatan').value = '';
+      }
+      modal.classList.remove('hidden');
+      document.getElementById('pedModalNama').focus();
+    }
+
+    function closePedModal() {
+      document.getElementById('pedModal').classList.add('hidden');
+    }
+
+    document.getElementById('pedModalForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      const nama = document.getElementById('pedModalNama').value.trim().toUpperCase();
+      if (!nama) return alert('Nama pedagang wajib diisi.');
+      const editId = Number(document.getElementById('pedModalId').value || 0);
+      const payload = {
+        id: editId || Date.now(),
+        kategori: document.getElementById('pedModalKategori').value,
+        nama,
+        tarif: Math.max(0, +document.getElementById('pedModalTarif').value || 0),
+        kontak: document.getElementById('pedModalKontak').value.trim(),
+        lokasi: document.getElementById('pedModalLokasi').value.trim(),
+        catatan: document.getElementById('pedModalCatatan').value.trim()
+      };
+      const list = getJSON(KEYS.pedagangMaster, []);
+      if (editId) {
+        setJSON(KEYS.pedagangMaster, list.map(x => x.id === editId ? { ...x, ...payload } : x));
+        showToast('Data pedagang diperbarui.');
+      } else {
+        setJSON(KEYS.pedagangMaster, [...list, payload]);
+        showToast('Pedagang baru ditambahkan.');
+      }
+      closePedModal();
+      renderAll();
+      pushToCloud('save', sess.user);
+    });
+
+    function openPedPayModal(pedId) {
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === pedId);
+      if (!p) return;
+      const periode = document.getElementById('pedMonthFilter')?.value || '2027-01';
+      const pay = getJSON(KEYS.pedagangPay, []).find(y => y.pedagangId === pedId && y.periode === periode);
+      document.getElementById('pedPayModalTitle').textContent = `Bayar / Edit Iuran — ${p.nama}`;
+      document.getElementById('pedPayModalPedId').value = pedId;
+      document.getElementById('pedPayModalPeriode').value = periode;
+      document.getElementById('pedPayModalTgl').value = pay?.tglBayar || new Date().toISOString().slice(0, 10);
+      document.getElementById('pedPayModalDibayar').value = pay ? (pay.dibayar || 0) : (p.tarif || 0);
+      document.getElementById('pedPayModalStatus').value = pay?.status || ((p.tarif || 0) > 0 ? 'Lunas' : 'Belum Bayar');
+      document.getElementById('pedPayModalKet').value = pay?.ket || '';
+      document.getElementById('pedPayModal').classList.remove('hidden');
+    }
+
+    function closePedPayModal() {
+      document.getElementById('pedPayModal').classList.add('hidden');
+    }
+
+    document.getElementById('pedPayModalForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sess = JSON.parse(sessionStorage.getItem(KEYS.session) || 'null');
+      if (sess?.role !== 'admin') return;
+      const pedId = Number(document.getElementById('pedPayModalPedId').value || 0);
+      const periode = document.getElementById('pedPayModalPeriode').value || '2027-01';
+      const payload = {
+        id: Date.now(),
+        pedagangId: pedId,
+        periode,
+        tglBayar: document.getElementById('pedPayModalTgl').value,
+        dibayar: Math.max(0, +document.getElementById('pedPayModalDibayar').value || 0),
+        status: document.getElementById('pedPayModalStatus').value,
+        ket: document.getElementById('pedPayModalKet').value.trim()
+      };
+      let list = getJSON(KEYS.pedagangPay, []).filter(x => !(x.pedagangId === pedId && x.periode === periode));
+      list.push(payload);
+      setJSON(KEYS.pedagangPay, list);
+      closePedPayModal();
+      renderAll();
+      pushToCloud('save', sess.user);
+      showToast('Pembayaran pedagang tersimpan.');
+    });
+
     function populatePedDropdown() {
       const sel = document.getElementById('mPedPayId');
       if (!sel) return;
@@ -1330,8 +1522,15 @@
 
     function onSelectPedPay() {
       const id = Number(document.getElementById('mPedPayId')?.value || 0);
+      const periode = document.getElementById('mPedPeriode')?.value || '2027-01';
       const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === id);
-      if (p) {
+      const existing = getJSON(KEYS.pedagangPay, []).find(y => y.pedagangId === id && y.periode === periode);
+      if (existing) {
+        document.getElementById('mPedDibayar').value = existing.dibayar || 0;
+        document.getElementById('mPedStatus').value = existing.status || 'Lunas';
+        document.getElementById('mPedKet').value = existing.ket || '';
+        if (existing.tglBayar) document.getElementById('mPedTgl').value = existing.tglBayar;
+      } else if (p) {
         document.getElementById('mPedDibayar').value = p.tarif || 0;
         document.getElementById('mPedStatus').value = (p.tarif || 0) > 0 ? 'Lunas' : 'Belum Bayar';
       }
@@ -1349,32 +1548,11 @@
     }
 
     function editPedMaster(id) {
-      const p = getJSON(KEYS.pedagangMaster, []).find(x => x.id === id);
-      if (!p) return;
-      EDIT_STATE = { folder: 'pedagangMaster', id };
-      openTab('input', document.querySelector('[data-tab=input]'));
-      document.getElementById('masterTarget').value = 'pedagang';
-      document.getElementById('masterTarget').disabled = true;
-      switchMasterForm();
-      document.getElementById('mPedKategori').value = p.kategori;
-      document.getElementById('mPedNama').value = p.nama;
-      document.getElementById('mPedTarif').value = p.tarif || 0;
-      document.getElementById('mPedPayId').value = '';
-      document.getElementById('masterSubmitBtn').textContent = 'Update Pedagang';
-      document.getElementById('masterCancelBtn').classList.remove('hidden');
-      document.getElementById('masterEditBanner').classList.remove('hidden');
+      openPedModal('edit', id);
     }
 
     function quickPayPed(id) {
-      const periode = document.getElementById('pedMonthFilter')?.value || '2027-01';
-      openTab('input', document.querySelector('[data-tab=input]'));
-      document.getElementById('masterTarget').value = 'pedagang';
-      document.getElementById('masterTarget').disabled = false;
-      switchMasterForm();
-      populatePedDropdown();
-      document.getElementById('mPedPayId').value = String(id);
-      document.getElementById('mPedPeriode').value = periode;
-      onSelectPedPay();
+      openPedPayModal(id);
     }
 
     function delPedMaster(id) {
@@ -1578,7 +1756,6 @@
       if (sess?.role !== 'admin') return;
       const target = EDIT_STATE.folder || document.getElementById('masterTarget').value;
       const isEdit = EDIT_STATE.id !== null;
-      const autoBku = false;
       const newId = isEdit ? EDIT_STATE.id : Date.now();
 
       if (target === 'kas') {
@@ -1684,7 +1861,10 @@
             id: (isEdit && EDIT_STATE.folder === 'pedagangMaster') ? EDIT_STATE.id : Date.now(),
             kategori: document.getElementById('mPedKategori').value,
             nama: namaPed.toUpperCase(),
-            tarif: Math.max(0, +document.getElementById('mPedTarif').value || 0)
+            tarif: Math.max(0, +document.getElementById('mPedTarif').value || 0),
+            kontak: document.getElementById('mPedKontak').value.trim(),
+            lokasi: document.getElementById('mPedLokasi').value.trim(),
+            catatan: document.getElementById('mPedCatatan').value.trim()
           };
           const mList = getJSON(KEYS.pedagangMaster, []);
           setJSON(KEYS.pedagangMaster, (isEdit && EDIT_STATE.folder === 'pedagangMaster') ? mList.map(x => x.id === EDIT_STATE.id ? payloadM : x) : [...mList, payloadM]);
@@ -1917,7 +2097,14 @@
         }).join('') + `<tr class="pam-sub-total"><td>TOTAL</td><td class="num masuk">${fmtRp(pamTotM)}</td><td class="num keluar">${fmtRp(pamTotK)}</td><td class="num">${fmtRp(pamRun)}</td>${isAdmin ? '<td class="admin-only">-</td>' : ''}</tr>`;
       }
 
-      const pedMaster = getJSON(KEYS.pedagangMaster, []);
+      const pedMasterAll = getJSON(KEYS.pedagangMaster, []);
+      const pedSearch = (document.getElementById('pedSearchInput')?.value || '').trim().toLowerCase();
+      const pedCatFilter = document.getElementById('pedCatFilter')?.value || 'all';
+      const pedMaster = pedMasterAll.filter(p => {
+        const matchCat = pedCatFilter === 'all' || p.kategori === pedCatFilter;
+        const matchQ = !pedSearch || [p.nama, p.lokasi, p.kontak, p.catatan].some(v => String(v || '').toLowerCase().includes(pedSearch));
+        return matchCat && matchQ;
+      });
       const pedPay = getJSON(KEYS.pedagangPay, []);
       const pedMonth = document.getElementById('pedMonthFilter')?.value || '2027-01';
       const pedYear = document.getElementById('pedYearFilter')?.value || '2027';
@@ -1933,12 +2120,13 @@
           const status = pay ? pay.status : 'Belum Bayar';
           gTarif += (p.tarif || 0); gBayar += dibayar; gSisa += sisa;
           const badgeCls = status === 'Lunas' ? 'badge-ok' : 'badge-no';
+          const infoLok = [p.lokasi, p.kontak].filter(Boolean).join(' • ') || '-';
           const aksi = isAdmin ? `<td class="admin-only center"><div class="actions" style="justify-content:center;gap:4px;"><button class="sm" style="padding:3px 7px;min-height:26px;font-size:11px;" onclick="quickPayPed(${p.id})">Bayar</button><button class="warn sm" style="padding:3px 7px;min-height:26px;font-size:11px;" onclick="editPedMaster(${p.id})">Edit</button><button class="danger sm" style="padding:3px 7px;min-height:26px;font-size:11px;" onclick="delPedMaster(${p.id})">Hapus</button></div></td>` : '';
-          return `<tr><td class="center">${i+1}</td><td><b>${p.nama}</b></td><td>${p.kategori}</td><td class="num">${fmtRp(p.tarif||0)}</td><td class="center">${pay?.tglBayar || '-'}</td><td class="center"><span class="badge ${badgeCls}">${status}</span></td><td class="num">${fmtRp(dibayar)}</td><td class="num">${fmtRp(sisa)}</td><td>${pay?.ket || '-'}</td>${aksi}</tr>`;
+          return `<tr><td class="center">${i+1}</td><td><b>${p.nama}</b>${p.catatan ? `<br/><small style="color:var(--muted);">${p.catatan}</small>` : ''}</td><td>${p.kategori}</td><td>${infoLok}</td><td class="num">${fmtRp(p.tarif||0)}</td><td class="center">${pay?.tglBayar || '-'}</td><td class="center"><span class="badge ${badgeCls}">${status}</span></td><td class="num">${fmtRp(dibayar)}</td><td class="num">${fmtRp(sisa)}</td><td>${pay?.ket || '-'}</td>${aksi}</tr>`;
         }).join('');
         return {
-          html: `<tr class="ped-cat-row"><td colspan="${isAdmin?10:9}">${label} (${list.length} Pedagang)</td></tr>` + rows +
-            `<tr class="ped-subtot-row"><td colspan="3">SUBTOTAL ${label.toUpperCase()}</td><td class="num">${fmtRp(gTarif)}</td><td></td><td></td><td class="num">${fmtRp(gBayar)}</td><td class="num">${fmtRp(gSisa)}</td><td colspan="${isAdmin?2:1}"></td></tr>`,
+          html: `<tr class="ped-cat-row"><td colspan="${isAdmin?11:10}">${label} (${list.length} Pedagang)</td></tr>` + rows +
+            `<tr class="ped-subtot-row"><td colspan="4">SUBTOTAL ${label.toUpperCase()}</td><td class="num">${fmtRp(gTarif)}</td><td></td><td></td><td class="num">${fmtRp(gBayar)}</td><td class="num">${fmtRp(gSisa)}</td><td colspan="${isAdmin?2:1}"></td></tr>`,
           tarif: gTarif, bayar: gBayar, sisa: gSisa
         };
       };
@@ -1946,8 +2134,10 @@
       const bLuar = renderBulanGroup('B. Pedagang Luar', pedLuar);
       const pedBulanEl = document.getElementById('pedBulanBody');
       if (pedBulanEl) {
-        pedBulanEl.innerHTML = bDalam.html + bLuar.html +
-          `<tr class="total-row"><td colspan="3">TOTAL KESELURUHAN (${pedMaster.length} Pedagang)</td><td class="num">${fmtRp(bDalam.tarif+bLuar.tarif)}</td><td></td><td></td><td class="num">${fmtRp(bDalam.bayar+bLuar.bayar)}</td><td class="num">${fmtRp(bDalam.sisa+bLuar.sisa)}</td><td colspan="${isAdmin?2:1}"></td></tr>`;
+        const showDalam = pedCatFilter === 'all' || pedCatFilter === 'Pedagang Dalam';
+        const showLuar = pedCatFilter === 'all' || pedCatFilter === 'Pedagang Luar';
+        pedBulanEl.innerHTML = (showDalam ? bDalam.html : '') + (showLuar ? bLuar.html : '') +
+          `<tr class="total-row"><td colspan="4">TOTAL TAMPILAN (${pedMaster.length} / ${pedMasterAll.length} Pedagang)</td><td class="num">${fmtRp((showDalam?bDalam.tarif:0)+(showLuar?bLuar.tarif:0))}</td><td></td><td></td><td class="num">${fmtRp((showDalam?bDalam.bayar:0)+(showLuar?bLuar.bayar:0))}</td><td class="num">${fmtRp((showDalam?bDalam.sisa:0)+(showLuar?bLuar.sisa:0))}</td><td colspan="${isAdmin?2:1}"></td></tr>`;
       }
 
       const renderTahunGroup = (label, list) => {
@@ -2397,15 +2587,16 @@
           const pay = pedPay.find(y => y.pedagangId === p.id && y.periode === pedMonth);
           const dib = pay ? (pay.dibayar || 0) : 0;
           const sisa = Math.max(0, (p.tarif || 0) - dib);
-          return [i+1, p.nama, p.kategori, p.tarif||0, pay?.tglBayar||'-', pay?.status||'Belum Bayar', dib, sisa, pay?.ket||'-'];
+          const loc = [p.lokasi, p.kontak].filter(Boolean).join(' / ') || '-';
+          return [i+1, p.nama, p.kategori, loc, p.tarif||0, pay?.tglBayar||'-', pay?.status||'Belum Bayar', dib, sisa, pay?.ket||'-'];
         });
         const ws1 = buildExcelSheet(
           `DAFTAR PENARIKAN IURAN PEDAGANG (DALAM & LUAR) - ${pedMonth}`, 'Terpisah dari Buku Kas Umum (BKU)',
-          ['No','Nama Pedagang / Usaha','Kategori','Tarif / Bulan (Rp)','Tgl Bayar','Status Bayar','Jumlah Dibayar (Rp)','Selisih / Tunggakan (Rp)','Paraf / Keterangan'],
+          ['No','Nama Pedagang / Usaha','Kategori','Lokasi / Kontak','Tarif / Bulan (Rp)','Tgl Bayar','Status Bayar','Jumlah Dibayar (Rp)','Selisih / Tunggakan (Rp)','Paraf / Keterangan'],
           pRows1,
-          ['TOTAL','','', pedMaster.reduce((a,b)=>a+(b.tarif||0),0), '', '', pRows1.reduce((a,r)=>a+r[6],0), pRows1.reduce((a,r)=>a+r[7],0), ''],
-          [6, 26, 18, 18, 14, 15, 18, 20, 20],
-          [3,6,7], 5
+          ['TOTAL','','','', pedMaster.reduce((a,b)=>a+(b.tarif||0),0), '', '', pRows1.reduce((a,r)=>a+r[7],0), pRows1.reduce((a,r)=>a+r[8],0), ''],
+          [6, 26, 18, 20, 18, 14, 15, 18, 20, 20],
+          [4,7,8], 6
         );
         XLSX.utils.book_append_sheet(wb, ws1, 'Penarikan 1 Bulan');
 
