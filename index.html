@@ -216,6 +216,7 @@
         <button class="tab-btn input-tab admin-only" data-tab="input" onclick="openTab('input', this)">+ Input Laporan (1 Pintu)</button>
         <button class="tab-btn" data-tab="iuran" onclick="openTab('iuran', this)">Iuran Bulanan per RT</button>
         <button class="tab-btn" data-tab="kas" onclick="openTab('kas', this)">Buku Kas Umum (BKU)</button>
+        <button class="tab-btn" data-tab="akun" onclick="openTab('akun', this)">Transaksi per Akun</button>
         <button class="tab-btn" data-tab="rekap" onclick="openTab('rekap', this)">Rekap Akun &amp; Tahunan</button>
         <button class="tab-btn" data-tab="pamsimas" onclick="openTab('pamsimas', this)">Air PAMSIMAS</button>
         <button class="tab-btn" data-tab="pedagang" onclick="openTab('pedagang', this)">Pedagang</button>
@@ -485,6 +486,52 @@
         </div>
       </section>
 
+      <!-- TAB: TRANSAKSI PER AKUN -->
+      <section id="pane-akun" class="tab-pane hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 id="titleListAkun" style="margin:0;">Rincian Transaksi per Akun (Bulanan)</h3>
+              <small id="akunSubPeriode" style="color:var(--muted);"></small>
+            </div>
+            <div class="actions">
+              <select id="akunCodeFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;">
+                <option value="all">Semua Akun (1 - 6)</option>
+                <option value="1">1 - Saldo Serah Terima Kas</option>
+                <option value="2">2 - Iuran Bulanan Warga</option>
+                <option value="3">3 - Pengelolaan Usaha RW. 11</option>
+                <option value="4">4 - Operasional &amp; Kegiatan RW</option>
+                <option value="5">5 - Pembayaran Kewajiban RW</option>
+                <option value="6">6 - Cadangan Resiko Usaha RW. 11</option>
+              </select>
+              <input type="month" id="akunMonthFilter" onchange="renderAll()" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;" />
+              <button type="button" class="secondary sm no-print" onclick="document.getElementById('akunMonthFilter').value=''; renderAll();">Semua Bulan</button>
+              <button class="excel sm" onclick="exportExcel('akun')">Unduh Excel</button>
+              <button class="navy sm" onclick="downloadPDF('akun')">Unduh PDF</button>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:12px;">
+            <div class="kpi-card" style="background:#047857;"><div class="kpi-label">Penerimaan (Filter)</div><div id="akunKpiMasuk" class="kpi-val">Rp 0</div></div>
+            <div class="kpi-card" style="background:#b91c1c;"><div class="kpi-label">Pengeluaran (Filter)</div><div id="akunKpiKeluar" class="kpi-val">Rp 0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Selisih / Saldo</div><div id="akunKpiSaldo" class="kpi-val">Rp 0</div></div>
+            <div class="kpi-card" style="background:#475569;"><div class="kpi-label">Jumlah Transaksi</div><div id="akunKpiCount" class="kpi-val">0</div></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>Tanggal</th><th>No. Bukti</th><th>Kode</th><th>Pos Anggaran / Akun</th>
+                  <th>Uraian Transaksi</th><th class="num">Penerimaan (Debit)</th><th class="num">Pengeluaran (Kredit)</th><th class="num">Saldo Akun</th><th class="admin-only">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="akunBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB: REKAP AKUN & TAHUNAN -->
       <section id="pane-rekap" class="tab-pane hidden">
         <div class="card">
@@ -655,6 +702,7 @@
               <div style="margin-bottom:6px;"><label>Input Laporan (1 Pintu)</label><input id="fnInput" required /></div>
               <div style="margin-bottom:6px;"><label>Iuran Bulanan per RT</label><input id="fnIuran" required /></div>
               <div style="margin-bottom:6px;"><label>Buku Kas Umum (BKU)</label><input id="fnKas" required /></div>
+              <div style="margin-bottom:6px;"><label>Transaksi per Akun</label><input id="fnAkun" required /></div>
               <div style="margin-bottom:6px;"><label>Rekap Akun &amp; Tahunan</label><input id="fnRekap" required /></div>
               <div style="margin-bottom:6px;"><label>Air PAMSIMAS</label><input id="fnPamsimas" required /></div>
               <div style="margin-bottom:6px;"><label>Pedagang</label><input id="fnPedagang" required /></div>
@@ -740,6 +788,7 @@
       input: '+ Input Laporan (1 Pintu)',
       iuran: 'Iuran Bulanan per RT',
       kas: 'Buku Kas Umum (BKU)',
+      akun: 'Transaksi per Akun',
       rekap: 'Rekap Akun & Tahunan',
       pamsimas: 'Air PAMSIMAS',
       pedagang: 'Pedagang',
@@ -1051,8 +1100,10 @@
       document.getElementById('titleListPamsimas').textContent = `Daftar Transaksi - ${f.pamsimas}`;
       document.getElementById('titleListPedagang').textContent = `Daftar Transaksi - ${f.pedagang}`;
       document.getElementById('titleListKas').textContent = `${f.kas} - Rincian Transaksi`;
+      const tAkun = document.getElementById('titleListAkun');
+      if (tAkun) tAkun.textContent = `${f.akun} - Rincian Bulanan`;
 
-      const map = [['fnDashboard',f.dashboard],['fnInput',f.input],['fnIuran',f.iuran],['fnKas',f.kas],['fnRekap',f.rekap],['fnPamsimas',f.pamsimas],['fnPedagang',f.pedagang],['fnPengaturan',f.pengaturan]];
+      const map = [['fnDashboard',f.dashboard],['fnInput',f.input],['fnIuran',f.iuran],['fnKas',f.kas],['fnAkun',f.akun],['fnRekap',f.rekap],['fnPamsimas',f.pamsimas],['fnPedagang',f.pedagang],['fnPengaturan',f.pengaturan]];
       map.forEach(([id, val]) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = val; });
     }
 
@@ -1484,6 +1535,7 @@
         input: fnInput.value.trim() || DEFAULT_FOLDERS.input,
         iuran: fnIuran.value.trim() || DEFAULT_FOLDERS.iuran,
         kas: fnKas.value.trim() || DEFAULT_FOLDERS.kas,
+        akun: fnAkun.value.trim() || DEFAULT_FOLDERS.akun,
         rekap: fnRekap.value.trim() || DEFAULT_FOLDERS.rekap,
         pamsimas: fnPamsimas.value.trim() || DEFAULT_FOLDERS.pamsimas,
         pedagang: fnPedagang.value.trim() || DEFAULT_FOLDERS.pedagang,
@@ -1671,6 +1723,39 @@
         return `<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="center"><b>${x.kode||'-'}</b></td><td>${x.kategori}</td><td>${x.ket}</td><td class="num masuk">${deb?fmtRp(deb):'-'}</td><td class="num keluar">${kre?fmtRp(kre):'-'}</td><td class="num"><b>${fmtRp(runSaldo)}</b></td>${actCell('kas',x.id)}</tr>`;
       }).join('') + `<tr class="total-row"><td colspan="6">TOTAL MUTASI &amp; SALDO AKHIR KAS</td><td class="num masuk">${fmtRp(totM)}</td><td class="num keluar">${fmtRp(totK)}</td><td class="num">${fmtRp(runSaldo)}</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
 
+      // Render Transaksi per Akun (Filter Akun & Bulan)
+      const akunCode = document.getElementById('akunCodeFilter')?.value || 'all';
+      const akunMonth = document.getElementById('akunMonthFilter')?.value || '';
+      const akunFiltered = kas.filter(x => {
+        const matchCode = akunCode === 'all' || String(x.kode || '') === akunCode;
+        const matchMonth = !akunMonth || (x.tgl || '').startsWith(akunMonth);
+        return matchCode && matchMonth;
+      });
+      let akSaldo = 0, akTotM = 0, akTotK = 0;
+      const akunBodyEl = document.getElementById('akunBody');
+      if (akunBodyEl) {
+        if (akunFiltered.length === 0) {
+          akunBodyEl.innerHTML = `<tr><td colspan="${isAdmin ? 10 : 9}" class="center" style="color:var(--muted);padding:16px;">Tidak ada transaksi untuk filter yang dipilih.</td></tr>`;
+        } else {
+          akunBodyEl.innerHTML = akunFiltered.map((x, i) => {
+            const deb = x.jenis === 'masuk' ? x.nominal : 0;
+            const kre = x.jenis === 'keluar' ? x.nominal : 0;
+            akTotM += deb; akTotK += kre; akSaldo += (deb - kre);
+            return `<tr><td>${i+1}</td><td>${x.tgl}</td><td>${x.ref||'-'}</td><td class="center"><b>${x.kode||'-'}</b></td><td>${x.kategori}</td><td>${x.ket}</td><td class="num masuk">${deb?fmtRp(deb):'-'}</td><td class="num keluar">${kre?fmtRp(kre):'-'}</td><td class="num"><b>${fmtRp(akSaldo)}</b></td>${actCell('kas',x.id)}</tr>`;
+          }).join('') + `<tr class="total-row"><td colspan="6">TOTAL MUTASI &amp; SALDO (${akunCode === 'all' ? 'SEMUA AKUN' : 'AKUN ' + akunCode})</td><td class="num masuk">${fmtRp(akTotM)}</td><td class="num keluar">${fmtRp(akTotK)}</td><td class="num">${fmtRp(akSaldo)}</td>${isAdmin?'<td class="admin-only">-</td>':''}</tr>`;
+        }
+      }
+      const akKpiM = document.getElementById('akunKpiMasuk');
+      const akKpiK = document.getElementById('akunKpiKeluar');
+      const akKpiS = document.getElementById('akunKpiSaldo');
+      const akKpiC = document.getElementById('akunKpiCount');
+      if (akKpiM) akKpiM.textContent = fmtRp(akTotM);
+      if (akKpiK) akKpiK.textContent = fmtRp(akTotK);
+      if (akKpiS) akKpiS.textContent = fmtRp(akTotM - akTotK);
+      if (akKpiC) akKpiC.textContent = akunFiltered.length;
+      const akSub = document.getElementById('akunSubPeriode');
+      if (akSub) akSub.textContent = `Akun: ${akunCode === 'all' ? 'Semua Akun (1-6)' : akunCode + ' - ' + (AKUN_MAP[akunCode] || '')} | Periode: ${akunMonth || 'Semua Bulan'}`;
+
       kpiMasuk.textContent = fmtRp(totM);
       kpiKeluar.textContent = fmtRp(totK);
       kpiSaldo.textContent = fmtRp(totM - totK);
@@ -1726,7 +1811,14 @@
       const sheet = document.getElementById('pdfSheet'); sheet.classList.toggle('fit-one-page', fitOnePage);
       const clone = pane.cloneNode(true); clone.classList.remove('hidden');
       pane.querySelectorAll('canvas').forEach((sc,idx)=>{ const dst=clone.querySelectorAll('canvas')[idx]; if(dst){ const img=document.createElement('img'); img.src=sc.toDataURL('image/png'); img.className='pdf-chart-img'; img.style.width='100%'; img.style.maxHeight=fitOnePage?'155px':'250px'; img.style.objectFit='contain'; dst.replaceWith(img);} });
-      pdfDocTitle.textContent = `LAPORAN: ${(f[tabName]||tabName).toUpperCase()}`;
+      let docTitle = `LAPORAN: ${(f[tabName]||tabName).toUpperCase()}`;
+      if (tabName === 'akun') {
+        const akCode = document.getElementById('akunCodeFilter')?.value || 'all';
+        const akMonth = document.getElementById('akunMonthFilter')?.value || '';
+        const akLabel = akCode === 'all' ? 'SEMUA AKUN' : `${akCode} - ${(AKUN_MAP[akCode] || '').toUpperCase()}`;
+        docTitle = `TRANSAKSI PER AKUN: ${akLabel} (${akMonth || 'SEMUA BULAN'})`;
+      }
+      pdfDocTitle.textContent = docTitle;
       pdfBody.innerHTML=''; pdfBody.appendChild(clone);
       const slug=(f[tabName]||tabName).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
       try {
@@ -1981,6 +2073,31 @@
           [6,7,8], -1, [8]
         );
         XLSX.utils.book_append_sheet(wb, ws, 'Buku Kas Umum');
+      } else if (folder === 'akun') {
+        const akCode = document.getElementById('akunCodeFilter')?.value || 'all';
+        const akMonth = document.getElementById('akunMonthFilter')?.value || '';
+        const akList = kas.filter(x => {
+          const matchCode = akCode === 'all' || String(x.kode || '') === akCode;
+          const matchMonth = !akMonth || (x.tgl || '').startsWith(akMonth);
+          return matchCode && matchMonth;
+        });
+        let runSaldo = 0, totM = 0, totK = 0;
+        const rows = akList.map((x, i) => {
+          const deb = x.jenis === 'masuk' ? x.nominal : 0;
+          const kre = x.jenis === 'keluar' ? x.nominal : 0;
+          totM += deb; totK += kre; runSaldo += (deb - kre);
+          return [i+1, x.tgl, x.ref||'-', x.kode||'-', x.kategori||'-', x.ket||'-', deb, kre, runSaldo];
+        });
+        const akLabel = akCode === 'all' ? 'SEMUA AKUN (1-6)' : `AKUN ${akCode} - ${AKUN_MAP[akCode] || ''}`;
+        const ws = buildExcelSheet(
+          `TRANSAKSI PER AKUN - ${akLabel}`, `Periode: ${akMonth || 'Semua Bulan'} | Total Transaksi: ${akList.length}`,
+          ['No','Tanggal','No. Bukti','Kode','Pos Anggaran / Akun','Uraian Transaksi','Penerimaan (Debit)','Pengeluaran (Kredit)','Saldo Akun'],
+          rows,
+          ['', '', '', '', '', `TOTAL MUTASI & SALDO (${akCode === 'all' ? 'SEMUA AKUN' : 'AKUN ' + akCode})`, totM, totK, runSaldo],
+          [6, 13, 16, 8, 28, 44, 20, 20, 20],
+          [6,7,8], -1, [8]
+        );
+        XLSX.utils.book_append_sheet(wb, ws, 'Transaksi per Akun');
       } else if (folder === 'pamsimas') {
         let tNom=0;
         const rows = pam.map((x,i) => { tNom += (x.jenis==='masuk'?x.nominal:-x.nominal); return [i+1, x.tgl, x.ref||'-', x.jenis==='masuk'?'Pemasukan':'Pengeluaran', x.nama, x.pakai>0?x.pakai:0, x.nominal||0, x.status||'-']; });
